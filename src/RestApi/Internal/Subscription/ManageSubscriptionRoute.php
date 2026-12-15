@@ -77,7 +77,7 @@ class ManageSubscriptionRoute implements SubscriberInterface {
 				array(
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'pause_subscription' ),
-					'permission_callback' => array( $this, 'can_manage_subscription' ),
+					'permission_callback' => array( $this, 'can_pause_subscription' ),
 					'args'                => $args,
 				),
 			)
@@ -90,7 +90,7 @@ class ManageSubscriptionRoute implements SubscriberInterface {
 				array(
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'resume_subscription' ),
-					'permission_callback' => array( $this, 'can_manage_subscription' ),
+					'permission_callback' => array( $this, 'can_pause_subscription' ),
 					'args'                => $args,
 				),
 			)
@@ -119,6 +119,33 @@ class ManageSubscriptionRoute implements SubscriberInterface {
 	 */
 	public function can_manage_subscription() {
 		return current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * Determines if the current user can pause or resume a Subscription.
+	 *
+	 * Pausing payment collection needs the Plus plan or higher: below that
+	 * the admin only shows the upgrade modal, and the routes refuse the
+	 * request.
+	 *
+	 * @since {next}
+	 *
+	 * @return bool|\WP_Error
+	 */
+	public function can_pause_subscription() {
+		if ( false === $this->can_manage_subscription() ) {
+			return false;
+		}
+
+		if ( false === SubscriptionStatus::is_pause_available() ) {
+			return new \WP_Error(
+				'simpay_pause_requires_upgrade',
+				__( 'Pausing subscriptions requires WP Simple Pay Pro on the Plus plan or higher.', 'stripe' ),
+				array( 'status' => 403 )
+			);
+		}
+
+		return true;
 	}
 
 	/**

@@ -66,11 +66,48 @@
 	}
 
 	/**
+	 * Opens the upgrade modal for an action that is not available on the
+	 * current license, using the button's `data-upgrade-*` attributes.
+	 *
+	 * Falls back to opening the upgrade page when the admin bundle (which
+	 * provides the modal) is not loaded.
+	 *
+	 * @since {next}
+	 *
+	 * @param {HTMLButtonElement} button Pause or Resume button.
+	 */
+	function openUpgradeModal( button ) {
+		const args = {
+			title: button.getAttribute( 'data-upgrade-title' ) || '',
+			description:
+				button.getAttribute( 'data-upgrade-description' ) || '',
+			url: button.getAttribute( 'data-upgrade-url' ) || '',
+			purchasedUrl:
+				button.getAttribute( 'data-upgrade-purchased-url' ) || '',
+		};
+
+		if ( window.wpsp && 'function' === typeof window.wpsp.upgradeModal ) {
+			window.wpsp.upgradeModal( args );
+			return;
+		}
+
+		if ( args.url ) {
+			window.open( args.url, '_blank', 'noopener,noreferrer' );
+		}
+	}
+
+	/**
 	 * Pauses, resumes or cancels a subscription, then reloads the page.
 	 *
 	 * @param {HTMLButtonElement} button Pause, Resume or Cancel button.
 	 */
 	function run( button ) {
+		// Lite: pausing is a Pro feature, so show the upgrade modal instead.
+		if ( 'no' === button.getAttribute( 'data-available' ) ) {
+			openUpgradeModal( button );
+			return;
+		}
+
 		const action = button.getAttribute( 'data-pause-action' );
 		const subscriptionId = button.getAttribute( 'data-subscription-id' );
 		const path = paths[ action ];

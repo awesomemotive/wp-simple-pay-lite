@@ -11,6 +11,7 @@
 
 namespace SimplePay\Core\Admin\ListTable;
 
+use SimplePay\Core\AdminPage\SubscriptionsPage;
 use SimplePay\Core\Subscription\SubscriptionStatus;
 use SimplePay\Core\Utils\AccountScope;
 use WP_List_Table;
@@ -647,6 +648,7 @@ class SubscriptionsListTable extends WP_List_Table {
 	 * the `wpsp/__internal__/subscription/pause|resume` REST routes.
 	 *
 	 * @since 4.17.8
+	 * @since {next} Opens the upgrade modal in Lite.
 	 *
 	 * @param Subscription_Row $item Subscription row.
 	 * @return string
@@ -657,6 +659,9 @@ class SubscriptionsListTable extends WP_List_Table {
 		if ( '' === $action || empty( $item->_object_id ) ) {
 			return '';
 		}
+
+		// Lite: the action opens the upgrade modal (escaped when built).
+		$upsell = SubscriptionsPage::get_pause_upsell_attributes();
 
 		if ( SubscriptionStatus::ACTION_RESUME === $action ) {
 			$label      = __( 'Resume', 'stripe' );
@@ -675,12 +680,13 @@ class SubscriptionsListTable extends WP_List_Table {
 		}
 
 		return sprintf(
-			'<button type="button" class="button-link simpay-subscription-pause-action" data-pause-action="%1$s" data-subscription-id="%2$s" data-livemode="%3$s" aria-label="%4$s">%5$s</button>',
+			'<button type="button" class="button-link simpay-subscription-pause-action" data-pause-action="%1$s" data-subscription-id="%2$s" data-livemode="%3$s" aria-label="%4$s"%6$s>%5$s</button>',
 			esc_attr( $action ),
 			esc_attr( $item->_object_id ),
 			esc_attr( $item->livemode ? '1' : '0' ),
 			esc_attr( $aria_label ),
-			esc_html( $label )
+			esc_html( $label ),
+			$upsell ? ' ' . $upsell : ''
 		);
 	}
 
