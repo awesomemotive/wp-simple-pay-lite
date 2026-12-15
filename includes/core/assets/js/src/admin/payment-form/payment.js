@@ -11,6 +11,10 @@ import domReady from '@wordpress/dom-ready';
  * Internal dependencies
  */
 import { maybeBlockCheckboxWithUpgradeModal } from '@wpsimplepay/utils';
+import {
+	getPaymentMethodDisplay,
+	syncUnavailablePaymentMethods,
+} from './payment-method-visibility';
 
 /**
  * Toggles the "Optional Recurring Toggle" Label setting if the "Optional Recurring Toggle" is checked.
@@ -150,19 +154,19 @@ export function enableDisableOneTimePaymentMethods( enableEl ) {
 	);
 
 	[ ...paymentMethods ].forEach( ( paymentMethod ) => {
-		const { recurring, scope } = JSON.parse(
-			paymentMethod.dataset.paymentMethod
+		paymentMethod.style.display = getPaymentMethodDisplay(
+			JSON.parse( paymentMethod.dataset.paymentMethod ),
+			{
+				filter: paymentMethodsFilter[ 0 ].value,
+				multipleLineItems: enableEl.checked,
+				isSavedUnavailable:
+					undefined !== paymentMethod.dataset.savedUnavailable,
+			}
 		);
-
-		if ( enableEl.checked ) {
-			paymentMethod.style.display = ! recurring ? 'none' : 'block';
-		} else {
-			const maybeShow = 'popular' === scope ? 'block' : 'none';
-
-			paymentMethod.style.display =
-				'all' === paymentMethodsFilter[ 0 ].value ? 'block' : maybeShow;
-		}
 	} );
+
+	// Match the unavailable group's count to the payment methods shown in it.
+	syncUnavailablePaymentMethods();
 }
 
 /**

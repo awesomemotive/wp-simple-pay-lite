@@ -238,8 +238,11 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 			return;
 		}
 
-		// Do nothing if it is cancle request.
-		if ( isset( $_GET['cancel'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// Do nothing for subscription management actions. Their handlers run
+		// later, on `template_redirect`, and redirect back here once done. The
+		// Payment Page output exits on `parse_request`, so redirecting first
+		// would mean the action never runs.
+		if ( $this->is_subscription_management_request() ) {
 			return;
 		}
 		// Avoid redirect loops.
@@ -288,6 +291,24 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 
 		wp_redirect( esc_url_raw( $redirect_url ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
 		exit;
+	}
+
+	/**
+	 * Determines if the current request is an on-site subscription management
+	 * action (cancel, pause, or resume) from the customer's management links.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @return bool
+	 */
+	private function is_subscription_management_request() {
+		foreach ( array( 'cancel', 'pause', 'resume' ) as $action ) {
+			if ( isset( $_GET[ $action ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

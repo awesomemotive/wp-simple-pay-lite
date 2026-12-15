@@ -45,7 +45,7 @@ class Table extends BerlinDBTable {
 	 *
 	 * @var int
 	 */
-	protected $version = 202610160002;
+	protected $version = 202612020002;
 
 	/**
 	 * {@inheritdoc}
@@ -62,6 +62,7 @@ class Table extends BerlinDBTable {
 	protected $upgrades = array( // @phpstan-ignore-line
 		'202608180002' => 202608180002,
 		'202610160002' => 202610160002,
+		'202612020002' => 202612020002,
 	);
 
 	/**
@@ -87,6 +88,8 @@ class Table extends BerlinDBTable {
 			cancel_at_period_end tinyint(1) NOT NULL DEFAULT 0,
 			canceled_at datetime DEFAULT NULL,
 			trial_end datetime DEFAULT NULL,
+			collection_paused tinyint(1) NOT NULL DEFAULT 0,
+			paused_at datetime DEFAULT NULL,
 			application_fee tinyint(1) NOT NULL DEFAULT false,
 			date_created datetime NOT NULL DEFAULT CURRENT_TIMESTAMP(),
 			date_modified datetime NOT NULL DEFAULT CURRENT_TIMESTAMP(),
@@ -99,6 +102,7 @@ class Table extends BerlinDBTable {
 			KEY stripe_account_id (stripe_account_id),
 			KEY email (email),
 			KEY status (status(50)),
+			KEY collection_paused (collection_paused),
 			KEY date_created (date_created)
 			';
 	}
@@ -133,5 +137,30 @@ class Table extends BerlinDBTable {
 	 */
 	protected function __202610160002() {
 		return $this->__202608180002();
+	}
+
+	/**
+	 * Upgrade to version 202612020002.
+	 *  - Add a `collection_paused` column, so subscriptions whose payment
+	 *    collection is paused can be listed and filtered without asking
+	 *    Stripe. Their Stripe status stays `active` (#3498).
+	 *  - Add a `paused_at` column for when the pause started.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @return bool
+	 */
+	protected function __202612020002() {
+		return (
+			$this->add_column_if_missing(
+				'collection_paused',
+				'tinyint(1) NOT NULL DEFAULT 0 AFTER `trial_end`'
+			) &&
+			$this->add_column_if_missing(
+				'paused_at',
+				'datetime DEFAULT NULL AFTER `collection_paused`'
+			) &&
+			$this->add_index_if_missing( 'collection_paused', '(`collection_paused`)' )
+		);
 	}
 }

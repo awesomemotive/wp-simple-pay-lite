@@ -528,6 +528,17 @@ function save_prices( $post_id, $post, $form ) {
 		return;
 	}
 
+	// Per-price notification recipients, keyed by price option instance ID.
+	$notification_recipients = isset( $_POST['_simpay_price_notification_recipients'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		? wp_unslash( $_POST['_simpay_price_notification_recipients'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		: array();
+
+	if ( ! is_array( $notification_recipients ) ) {
+		$notification_recipients = array();
+	}
+
+	$existing_prices = get_post_meta( $post_id, $prices_key, true );
+
 	foreach ( $prices as $instance_id => $price ) {
 		$price_args = array(
 			'default'  => isset( $price['default'] ) || 1 === count( $prices ),
@@ -891,6 +902,29 @@ function save_prices( $post_id, $post, $form ) {
 
 		if ( isset( $price['can_recur_selected_by_default'] ) && ! empty( $price['can_recur_selected_by_default'] ) ) {
 			$price_args['can_recur_selected_by_default'] = $price['can_recur_selected_by_default'];
+		}
+
+		// Per-price/product notification recipient override, edited in the
+		// "Email Notifications" tab and posted separately from the price
+		// option. Invalid/empty email addresses are discarded by
+		// simpay_sanitize_email_list(). Recipients posted for an instance ID
+		// that is not one of this form's price options are never read.
+		if ( isset( $notification_recipients[ $instance_id ] ) ) {
+			$price_args['notification_recipients'] = simpay_sanitize_email_list(
+				$notification_recipients[ $instance_id ]
+			);
+
+			// Nothing was posted for this price option (the fields are not
+			// output for every license or save request), so keep what is saved.
+		} elseif (
+			is_array( $existing_prices ) &&
+			isset( $existing_prices[ $instance_id ] ) &&
+			is_array( $existing_prices[ $instance_id ] ) &&
+			! empty( $existing_prices[ $instance_id ]['notification_recipients'] )
+		) {
+			$price_args['notification_recipients'] = simpay_sanitize_email_list(
+				$existing_prices[ $instance_id ]['notification_recipients']
+			);
 		}
 
 		$_prices[ $instance_id ] = $price_args;

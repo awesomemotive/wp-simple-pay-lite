@@ -243,9 +243,57 @@ function page() {
 }
 
 /**
+ * Returns the script data used to visually toggle other settings based on the
+ * given setting's value.
+ *
+ * A setting's `toggles` is either a single configuration, or a list of
+ * configurations when different values show different settings (for example,
+ * some settings when a checkbox is checked and a warning when it is not).
+ *
+ * @since 4.17.8
+ *
+ * @param \SimplePay\Core\Settings\Setting $setting Setting.
+ * @return array<int, array<string, mixed>> List of toggle configurations.
+ */
+function get_setting_toggles( $setting ) {
+	if ( empty( $setting->toggles ) || ! is_array( $setting->toggles ) ) {
+		return array();
+	}
+
+	// A single configuration.
+	$configs = isset( $setting->toggles['settings'] )
+		? array( $setting->toggles )
+		: $setting->toggles;
+
+	$toggles = array();
+
+	foreach ( $configs as $config ) {
+		if (
+			! is_array( $config ) ||
+			! isset( $config['value'], $config['settings'] ) ||
+			! is_array( $config['settings'] )
+		) {
+			continue;
+		}
+
+		$toggles[] = array(
+			'id'      => $setting->id,
+			'value'   => $config['value'],
+			'toggles' => array_values( $config['settings'] ),
+			'compare' => isset( $config['compare'] )
+				? $config['compare']
+				: 'IS',
+		);
+	}
+
+	return $toggles;
+}
+
+/**
  * Adds script data to visually toggle registered settings.
  *
  * @since 4.0.0
+ * @since 4.17.8 A setting can register more than one toggle configuration.
  */
 function register_setting_toggles() {
 	$section = ! empty( $_GET['tab'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -267,17 +315,9 @@ function register_setting_toggles() {
 	$toggles = array();
 
 	foreach ( $settings as $setting ) {
-		if ( empty( $setting->toggles ) ) {
-			continue;
-		}
-
-		$toggles[] = array(
-			'id'      => $setting->id,
-			'value'   => $setting->toggles['value'],
-			'toggles' => $setting->toggles['settings'],
-			'compare' => isset( $setting->toggles['compare'] )
-				? $setting->toggles['compare']
-				: 'IS',
+		$toggles = array_merge(
+			$toggles,
+			get_setting_toggles( $setting )
 		);
 	}
 

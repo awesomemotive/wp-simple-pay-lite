@@ -100,10 +100,23 @@ class InvoiceConfirmationEmail extends AbstractEmail {
 	 * enabled status as the fallback value.
 	 *
 	 * @since 4.7.3
+	 * @since 4.17.8 Falls back to the Payment Receipt email's subscription
+	 *               toggle, since the legacy combined setting is no longer
+	 *               editable.
 	 *
 	 * @return bool
 	 */
 	public function is_enabled() {
+		// This email is sent for subscription renewals, so the Payment Receipt
+		// email's subscription toggle is the meaningful fallback. Reading the
+		// legacy combined `email_payment-confirmation` setting would freeze the
+		// fallback at whatever it was before the one-time/subscription split,
+		// with no way for a merchant to change it.
+		$fallback = ( new PaymentConfirmationEmail() )
+			->is_enabled_for_payment_type( 'subscription' )
+				? 'yes'
+				: 'no';
+
 		return (
 			$this->license->is_enhanced_subscriptions_enabled() &&
 			'yes' === simpay_get_setting(
@@ -111,7 +124,7 @@ class InvoiceConfirmationEmail extends AbstractEmail {
 					'email_%s',
 					$this->get_id()
 				),
-				simpay_get_setting( 'email_payment-confirmation', 'yes' )
+				$fallback
 			) &&
 			self::is_available()
 		);

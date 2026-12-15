@@ -278,15 +278,11 @@ class SendSubscriptions implements SubscriberInterface {
 					$form = simpay_get_form( $form_id );
 
 					if ( $form && property_exists( $form, 'payment_success_page' ) ) {
-						/** @var int $date_created */
-						$date_created = get_date_from_gmt(
-							gmdate( 'Y-m-d H:i:s', $subscription->created ),
-							'U'
-						);
-
 						/** @var string $format */
-						$format       = get_option( 'date_format' );
-						$date_created = date_i18n( $format, $date_created );
+						$format = get_option( 'date_format' );
+
+						// Localize to the site's timezone and formatting.
+						$date_created = (string) wp_date( $format, $subscription->created );
 						return array(
 							'title' => $form->company_name,
 							'url'   => esc_url_raw(

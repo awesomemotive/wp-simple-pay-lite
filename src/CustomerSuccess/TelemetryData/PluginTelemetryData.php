@@ -84,10 +84,23 @@ class PluginTelemetryData extends AbstractTelemetryData {
 		$fraud_require_authentication         = simpay_get_setting( 'fraud_require_authentication', 'no' );
 		$data['fraud_require_authentication'] = ( 'yes' === $fraud_require_authentication );
 
-		$data['email_payment_notification'] = ( new PaymentNotificationEmail() )->is_enabled();
-		$data['email_payment_confirmation'] = ( new PaymentConfirmationEmail() )->is_enabled();
-		$data['email_upcoming_invoice']     = ( new UpcomingInvoiceEmail() )->is_enabled();
-		$data['email_summary']              = ( new SummaryReportEmail() )->is_enabled();
+		// The Payment Notification and Payment Receipt emails are enabled per
+		// payment type, so report them as "on" when either type is enabled.
+		// Their legacy combined setting is no longer editable and would no
+		// longer reflect real delivery behavior.
+		$payment_notification = new PaymentNotificationEmail();
+		$payment_confirmation = new PaymentConfirmationEmail();
+
+		$data['email_payment_notification'] =
+			$payment_notification->is_enabled_for_payment_type( 'one_time' ) ||
+			$payment_notification->is_enabled_for_payment_type( 'subscription' );
+
+		$data['email_payment_confirmation'] =
+			$payment_confirmation->is_enabled_for_payment_type( 'one_time' ) ||
+			$payment_confirmation->is_enabled_for_payment_type( 'subscription' );
+
+		$data['email_upcoming_invoice'] = ( new UpcomingInvoiceEmail() )->is_enabled();
+		$data['email_summary']          = ( new SummaryReportEmail() )->is_enabled();
 
 		/** @var string $subscription_management */
 		$subscription_management         = simpay_get_setting( 'subscription_management', 'none' );

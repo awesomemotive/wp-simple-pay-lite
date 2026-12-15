@@ -928,3 +928,103 @@ function simpay_payment_form_add_missing_custom_fields(
 		'changes' => $changes,
 	);
 }
+
+/**
+ * Sanitizes a comma-separated list of email addresses, discarding any
+ * addresses that are not valid.
+ *
+ * Used to sanitize the per-price/product "Payment Notification" recipient
+ * override, as well as any other setting that accepts a comma-separated
+ * list of email addresses.
+ *
+ * @since 4.17.8
+ *
+ * @param mixed $value Comma-separated list of email addresses.
+ * @return string Comma-separated list of valid, sanitized email addresses.
+ *                Empty string if no valid email addresses are found.
+ */
+function simpay_sanitize_email_list( $value ) {
+	if ( ! is_string( $value ) || '' === trim( $value ) ) {
+		return '';
+	}
+
+	$emails = array_map( 'trim', explode( ',', $value ) );
+
+	$emails = array_filter(
+		$emails,
+		function ( $email ) {
+			return is_email( $email );
+		}
+	);
+
+	$emails = array_map( 'sanitize_email', $emails );
+
+	// Deduplicate case-insensitively, since mailbox comparison is not
+	// case-sensitive in practice: without this, "Admin@example.com,
+	// admin@example.com" would list the same mailbox twice in the `To` header.
+	// The first-seen casing is preserved rather than lowercasing the address.
+	$unique = array();
+
+	foreach ( $emails as $email ) {
+		$key = strtolower( $email );
+
+		if ( isset( $unique[ $key ] ) ) {
+			continue;
+		}
+
+		$unique[ $key ] = $email;
+	}
+
+	return implode( ', ', $unique );
+}
+
+/**
+ * Determines if a Payment Form sends its "Payment Notification" email to
+ * different recipients depending on the purchased price.
+ *
+ * The behavior is controlled by the "Send to different recipients per price"
+ * setting in the form's "Email Notifications" tab. Forms that have no value
+ * for that setting but already have a recipient saved on one of their price
+ * options (saved before the setting existed) are treated as enabled, so
+ * recipients that are already configured keep working.
+ *
+ * @since 4.17.8
+ *
+ * @param \SimplePay\Core\Abstracts\Form|false           $form Payment Form.
+ * @param \SimplePay\Core\PaymentForm\PriceOption[]|null $prices Optional. The form's price options, if
+ *                                                             already retrieved. Avoids retrieving
+ *                                                             them a second time.
+ * @return bool
+ */
+function simpay_is_per_price_notification_recipients_enabled( $form, $prices = null ) {
+	if ( ! $form instanceof \SimplePay\Core\Abstracts\Form ) {
+		return false;
+	}
+
+	$setting = get_post_meta(
+		$form->id,
+		'_email_notification_per_price_recipients',
+		true
+	);
+
+	if ( 'yes' === $setting ) {
+		return true;
+	}
+
+	if ( 'no' === $setting ) {
+		return false;
+	}
+
+	// No saved setting: enabled only if a recipient is already saved.
+	if ( ! is_array( $prices ) ) {
+		$prices = simpay_get_payment_form_prices( $form );
+	}
+
+	foreach ( $prices as $price ) {
+		if ( ! empty( $price->notification_recipients ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}

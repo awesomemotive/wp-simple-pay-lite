@@ -162,8 +162,12 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 		/** @var \SimplePay\Core\Emails\Email\PaymentConfirmationEmail $email */
 		$email = $this->emails['payment-confirmation'];
 
-		// If the email is not enabled, do nothing.
-		if ( ! $email->is_enabled() ) {
+		// If the email is disabled for both one-time and subscription
+		// payments, do nothing.
+		if (
+			! $email->is_enabled_for_payment_type( 'one_time' ) &&
+			! $email->is_enabled_for_payment_type( 'subscription' )
+		) {
 			return;
 		}
 
@@ -206,6 +210,37 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 			return;
 		}
 
+		// ...then determine the payment type.
+		$type = 'one_time';
+
+		if ( ! empty( $payment_confirmation_data['subscriptions'] ) ) {
+			$type = 'subscription';
+
+			if ( 'trialing' === $object->status ) {
+				$type = 'trial';
+			}
+		}
+
+		// If the email is not enabled for this specific payment type, do
+		// nothing.
+		if ( ! $email->is_enabled_for_payment_type( $type ) ) {
+			/**
+			 * Fires when the "Payment Receipt" email is not sent because it
+			 * is turned off for the payment's type.
+			 *
+			 * The "Resend Payment Receipt" tool uses this to report that no
+			 * receipt was sent.
+			 *
+			 * @since 4.17.8
+			 *
+			 * @param string $type Payment type. 'one_time', 'subscription', or 'trial'.
+			 * @param \SimplePay\Vendor\Stripe\Subscription|\SimplePay\Vendor\Stripe\PaymentIntent|\SimplePay\Vendor\Stripe\Customer $object Stripe object.
+			 */
+			do_action( 'simpay_payment_confirmation_email_disabled_for_payment_type', $type, $object );
+
+			return;
+		}
+
 		// Setup the mailer.
 		$mailer = new Mailer( $email );
 
@@ -238,17 +273,6 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 
 		$mailer->set_subject( $subject );
 
-		// ...then set the body content.
-		$type = 'one_time';
-
-		if ( ! empty( $payment_confirmation_data['subscriptions'] ) ) {
-			$type = 'subscription';
-
-			if ( 'trialing' === $object->status ) {
-				$type = 'trial';
-			}
-		}
-
 		$body = '';
 
 		if ( false !== $form ) {
@@ -279,12 +303,16 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 	 * @param \SimplePay\Vendor\Stripe\Subscription|\SimplePay\Vendor\Stripe\PaymentIntent $object Stripe object.
 	 * @return void
 	 */
-	function payment_notification( $event, $object ) {
+	public function payment_notification( $event, $object ) {
 		/** @var \SimplePay\Core\Emails\Email\PaymentNotificationEmail $email */
 		$email = $this->emails['payment-notification'];
 
-		// If the email is not enabled, do nothing.
-		if ( ! $email->is_enabled() ) {
+		// If the email is disabled for both one-time and subscription
+		// payments, do nothing.
+		if (
+			! $email->is_enabled_for_payment_type( 'one_time' ) &&
+			! $email->is_enabled_for_payment_type( 'subscription' )
+		) {
 			return;
 		}
 
@@ -327,6 +355,19 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 			return;
 		}
 
+		// ...then determine the payment type.
+		$type = 'one_time';
+
+		if ( ! empty( $payment_confirmation_data['subscriptions'] ) ) {
+			$type = 'subscription';
+		}
+
+		// If the email is not enabled for this specific payment type, do
+		// nothing.
+		if ( ! $email->is_enabled_for_payment_type( $type ) ) {
+			return;
+		}
+
 		// Setup the mailer.
 		$mailer = new Mailer( $email );
 
@@ -341,12 +382,25 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 		// ...then set the address(es).
 		$to = $email->get_to();
 
+		// Resolve per-price/product notification recipient overrides, if any
+		// of the purchased price(s) have one configured. Falls back to the
+		// default (global) recipient(s) above when no override is set.
+		$price_instances = isset( $object->metadata->simpay_price_instances )
+			? $object->metadata->simpay_price_instances
+			: '';
+
+		$to = PaymentNotificationRecipientResolver::resolve(
+			$to,
+			$form,
+			$price_instances
+		);
+
 		/**
 		 * Filters the email address the payment notification is sent to.
 		 *
 		 * @since 4.7.12
 		 *
-		 * @param string               $to The email address the payment notification is sent to.
+		 * @param string               $to Comma-separated email address(es) the payment notification is sent to.
 		 * @param array<string, mixed> $payment_confirmation_data The payment confirmation data.
 		 */
 		$to = apply_filters(
@@ -378,12 +432,6 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 			$notification_message = $form->get_email_notification_message();
 
 			if ( ! empty( $notification_message ) ) {
-				$type = 'one_time';
-
-				if ( ! empty( $payment_confirmation_data['subscriptions'] ) ) {
-					$type = 'subscription';
-				}
-
 				/**
 				 * Filters the email notification message.
 				 *
@@ -423,7 +471,7 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription object.
 	 * @return void
 	 */
-	function upcoming_invoice( $event, $invoice, $subscription ) {
+	public function upcoming_invoice( $event, $invoice, $subscription ) {
 		/** @var \SimplePay\Core\Emails\Email\UpcomingInvoiceEmail $email */
 		$email = $this->emails['upcoming-invoice'];
 
@@ -484,6 +532,12 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 			return;
 		}
 
+		// Resolve invoice-specific smart tags against the upcoming invoice, not
+		// the subscription's initial invoice. An upcoming invoice is a preview
+		// that has not been finalized, so it has no hosted URL, PDF, or charge,
+		// and those tags render empty (or their fallback value).
+		$payment_confirmation_data['invoice'] = $invoice;
+
 		$mailer = new Mailer( $email );
 
 		// ...hydrate with the payment confirmation data.
@@ -519,7 +573,7 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription object.
 	 * @return void
 	 */
-	function invoice_confirmation( $event, $invoice, $subscription ) {
+	public function invoice_confirmation( $event, $invoice, $subscription ) {
 		/** @var \SimplePay\Core\Emails\Email\InvoiceConfirmationEmail $email */
 		$email = $this->emails['invoice-confirmation'];
 
@@ -558,6 +612,10 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 		if ( empty( $payment_confirmation_data ) ) {
 			return;
 		}
+
+		// Resolve invoice-specific smart tags (e.g. {invoice-url}, {receipt-url})
+		// against this renewal invoice, not the subscription's initial invoice.
+		$payment_confirmation_data['invoice'] = $invoice;
 
 		// Setup the mailer.
 		$mailer = new Mailer( $email );
@@ -891,6 +949,15 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 			$payment_confirmation_data['subscriptions'] = array(
 				$charge->invoice->subscription,
 			);
+		}
+
+		// Resolve invoice-specific smart tags against the failed renewal
+		// invoice, not the subscription's initial invoice.
+		if (
+			isset( $charge->invoice ) &&
+			$charge->invoice instanceof \SimplePay\Vendor\Stripe\Invoice
+		) {
+			$payment_confirmation_data['invoice'] = $charge->invoice;
 		}
 
 		// Send notification email to admin.

@@ -82,7 +82,7 @@ class PaymentConfirmationEmail extends AbstractEmail {
 	 *
 	 * @since 4.7.3
 	 *
-	 * @param string $type The type (one-time, subscription, or trial) of the email content.
+	 * @param string $type The type (one_time, subscription, or trial) of the email content.
 	 * @return string
 	 */
 	public function get_body( $type ) {
@@ -90,5 +90,4 @@ class PaymentConfirmationEmail extends AbstractEmail {
 			$type
 		);
 	}
-
 }

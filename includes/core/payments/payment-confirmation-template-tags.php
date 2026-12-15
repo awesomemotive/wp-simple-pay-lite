@@ -769,13 +769,8 @@ function charge_date( $value, $payment_confirmation_data ) {
 
 	$payment_intent = current( $payment_confirmation_data['paymentintents'] );
 
-	// Localize to current timezone and formatting.
-	$value = get_date_from_gmt(
-		date( 'Y-m-d H:i:s', $payment_intent->created ), // phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date
-		'U'
-	);
-
-	$value = date_i18n( get_option( 'date_format' ), $value );
+	// Localize to the site's timezone and formatting.
+	$value = wp_date( get_option( 'date_format' ), $payment_intent->created );
 
 	/**
 	 * Filters the {charge-date} smart tag value.
@@ -1186,12 +1181,8 @@ function next_invoice_date( $value, $payment_confirmation_data ) {
 
 	$subscription = current( $payment_confirmation_data['subscriptions'] );
 
-	// Localize to current timezone and formatting.
-	$value = get_date_from_gmt(
-		gmdate( 'Y-m-d H:i:s', $subscription->current_period_end ),
-		'U'
-	);
-	$value = date_i18n( get_option( 'date_format' ), $value );
+	// Localize to the site's timezone and formatting.
+	$value = wp_date( get_option( 'date_format' ), $subscription->current_period_end );
 
 	return esc_html( $value );
 }
@@ -1392,6 +1383,21 @@ function __unstable_get_tags_and_descriptions() { // phpcs:ignore PHPCompatibili
 
 		$tags['billing-zip'] = esc_html__(
 			'The postal/ZIP code from the payment method\'s billing address.',
+			'stripe'
+		);
+
+		$tags['receipt-url'] = esc_html__(
+			'URL to the payment\'s Stripe-hosted receipt.',
+			'stripe'
+		);
+
+		$tags['invoice-url'] = esc_html__(
+			'URL to the Stripe-hosted invoice page (subscriptions and invoiced payments).',
+			'stripe'
+		);
+
+		$tags['invoice-pdf-url'] = esc_html__(
+			'URL to download the invoice PDF (subscriptions and invoiced payments).',
 			'stripe'
 		);
 

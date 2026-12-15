@@ -12,6 +12,7 @@ namespace SimplePay\Core\Payments\Payment_Confirmation;
 
 use SimplePay\Core\API;
 use SimplePay\Core\Emails;
+use SimplePay\Vendor\Stripe\Stripe;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -87,7 +88,19 @@ function do_confirmation_actions( $payment_confirmation_data ) {
 	$flag = 'simpay_payment_receipt_viewed';
 
 	// Do nothing if the object has already been tracked as viewed.
-	if ( isset( $object->metadata->$flag ) ) {
+	//
+	// PaymentIntents are created with the flag set to an empty string, so an
+	// empty value means the receipt has not been viewed yet.
+	if ( ! empty( $object->metadata->$flag ) ) {
+		return;
+	}
+
+	// The confirmation data is read through a cache (see `get_confirmation_data()`),
+	// so a repeat view can receive a stale copy of the object that does not yet
+	// include the flag written below. A local marker covers that window.
+	$viewed_marker = get_receipt_viewed_marker_key( $object->id );
+
+	if ( false !== get_transient( $viewed_marker ) ) {
 		return;
 	}
 
@@ -98,23 +111,45 @@ function do_confirmation_actions( $payment_confirmation_data ) {
 		),
 	);
 
-	switch ( $object_type ) {
-		case 'payment_intent':
-			API\PaymentIntents\update(
-				$object->id,
-				$update,
-				$payment_confirmation_data['form']->get_api_request_args()
-			);
-			break;
+	// The receipt has already been rendered by the time this runs, so a failed
+	// update must not replace it with an error. Leave the receipt unmarked so a
+	// later view can try again.
+	try {
+		switch ( $object_type ) {
+			case 'payment_intent':
+				API\PaymentIntents\update(
+					$object->id,
+					$update,
+					$payment_confirmation_data['form']->get_api_request_args()
+				);
+				break;
 
-		case 'subscription':
-			API\Subscriptions\update(
+			case 'subscription':
+				API\Subscriptions\update(
+					$object->id,
+					$update,
+					$payment_confirmation_data['form']->get_api_request_args()
+				);
+				break;
+		}
+	} catch ( \Exception $e ) {
+		Stripe::getLogger()->error(
+			sprintf(
+				/* translators: %1$s Stripe object ID. %2$s Error message. */
+				__(
+					'Unable to mark the payment receipt for "%1$s" as viewed, so the simpay_payment_receipt_viewed action did not run. It will be retried on the next view: %2$s',
+					'stripe'
+				),
 				$object->id,
-				$update,
-				$payment_confirmation_data['form']->get_api_request_args()
-			);
-			break;
+				$e->getMessage()
+			)
+		);
+
+		return;
 	}
+
+	// Outlives the one-day API cache, after which fresh data carries the flag.
+	set_transient( $viewed_marker, time(), 2 * DAY_IN_SECONDS );
 
 	/**
 	 * Performs an action the first time a payment receipt is viewed. This will
@@ -136,6 +171,18 @@ function do_confirmation_actions( $payment_confirmation_data ) {
 	 * }
 	 */
 	do_action( $flag, $payment_confirmation_data ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
+}
+
+/**
+ * Returns the transient key that marks a purchase's receipt as viewed locally.
+ *
+ * @since 4.17.8
+ *
+ * @param string $object_id Stripe PaymentIntent or Subscription ID.
+ * @return string
+ */
+function get_receipt_viewed_marker_key( $object_id ) {
+	return 'simpay_receipt_viewed_' . md5( (string) $object_id );
 }
 
 /**
@@ -286,7 +333,10 @@ function get_one_time_amount_message_default() {
 	if ( false === $is_lite ) {
 		$email = new Emails\Email\PaymentConfirmationEmail();
 
-		$has_email = $email->is_enabled();
+		// Check the one-time toggle specifically: this message is only shown
+		// for one-time payments, and the confirmation email can be enabled for
+		// subscriptions while disabled for one-time payments.
+		$has_email = $email->is_enabled_for_payment_type( 'one_time' );
 	}
 
 	$message = '';
@@ -386,8 +436,12 @@ function get_error() {
  * @return string
  */
 function get_subscription_message_default() {
-	$email     = new Emails\Email\PaymentConfirmationEmail();
-	$has_email = $email->is_enabled();
+	$email = new Emails\Email\PaymentConfirmationEmail();
+
+	// Check the subscription toggle specifically: this message is only shown
+	// for subscriptions, and the confirmation email can be enabled for
+	// one-time payments while disabled for subscriptions.
+	$has_email = $email->is_enabled_for_payment_type( 'subscription' );
 	$message   = '';
 
 	if ( true === $has_email ) {

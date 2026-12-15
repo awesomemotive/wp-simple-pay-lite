@@ -31,6 +31,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<hr class="wp-header-end">
 
+	<?php $pause_notice = SimplePay\Core\AdminPage\SubscriptionsPage::get_pause_notice(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound ?>
+
+	<?php if ( '' !== $pause_notice ) : ?>
+		<div class="notice notice-success inline simpay-subscription-pause-success">
+			<p><?php echo esc_html( $pause_notice ); ?></p>
+		</div>
+	<?php endif; ?>
+
+	<div class="notice notice-error inline simpay-subscription-pause-error" role="alert" hidden>
+		<p></p>
+	</div>
+
 	<form method="get">
 		<input type="hidden" name="post_type" value="simple-pay" />
 		<input type="hidden" name="page" value="simpay-subscriptions" />

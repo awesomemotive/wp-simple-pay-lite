@@ -32,14 +32,14 @@ class StatTelemetryData extends AbstractTransactionTelemetryData {
 			sprintf( 'transaction_average_%s', $currency ) => $this->get_average_transaction_amount(),
 			sprintf( 'transaction_total_%s', $currency )   => array_reduce(
 				$lifetime,
-				function( $carry, $amount ) {
+				function ( $carry, $amount ) {
 					return (int) $carry + (int) $amount['total'];
 				},
 				0
 			),
 			sprintf( 'transaction_count_%s', $currency )   => array_reduce(
 				$lifetime,
-				function( $carry, $amount ) {
+				function ( $carry, $amount ) {
 					return (int) $carry + (int) $amount['count'];
 				},
 				0
@@ -103,7 +103,7 @@ class StatTelemetryData extends AbstractTransactionTelemetryData {
 			// @phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
 
-		return (int) round( $average );
+		return (int) round( (float) $average );
 	}
 
 	/**
@@ -125,20 +125,19 @@ class StatTelemetryData extends AbstractTransactionTelemetryData {
 			)
 		);
 
-		$average = 0;
+		$total = 0;
 
 		foreach ( $price_option_meta as $price_option ) {
-			/** @var array<string, mixed> $price_option_data */
 			$price_option_data = maybe_unserialize( $price_option );
 
 			if ( ! is_array( $price_option_data ) ) {
-				$average += 0;
+				continue;
 			}
 
-			$average += count( $price_option_data );
+			$total += count( $price_option_data );
 		}
 
-		return (int) floor( $average / count( $price_option_meta ) );
+		return $this->get_average( $total, count( $price_option_meta ) );
 	}
 
 	/**
@@ -158,30 +157,26 @@ class StatTelemetryData extends AbstractTransactionTelemetryData {
 			)
 		);
 
-		$payment_form_payment_methods = array_map(
-			function( $payment_methods ) {
-				/** @var array<string, string> $payment_methods */
-				$payment_methods = maybe_unserialize( $payment_methods );
-				/** @var array<string, array<string, string>> $payment_methods */
-				$payment_methods = current( $payment_methods );
+		$total = 0;
 
-				return array_map(
-					function( $payment_method ) {
-						return $payment_method['id'];
-					},
-					$payment_methods
-				);
-			},
-			$payment_methods_meta
-		);
+		foreach ( $payment_methods_meta as $payment_methods ) {
+			$payment_methods = maybe_unserialize( $payment_methods );
 
-		$average = 0;
+			if ( ! is_array( $payment_methods ) ) {
+				continue;
+			}
 
-		foreach ( $payment_form_payment_methods as $payment_form_payment_method ) {
-			$average += count( $payment_form_payment_method );
+			// Payment methods are stored under a single (legacy) context key.
+			$payment_methods = current( $payment_methods );
+
+			if ( ! is_array( $payment_methods ) ) {
+				continue;
+			}
+
+			$total += count( $payment_methods );
 		}
 
-		return (int) floor( $average / count( $payment_methods_meta ) );
+		return $this->get_average( $total, count( $payment_methods_meta ) );
 	}
 
 	/**
@@ -201,23 +196,41 @@ class StatTelemetryData extends AbstractTransactionTelemetryData {
 			)
 		);
 
-		foreach ( $custom_fields_meta as $key => $custom_field ) {
-			$custom_fields_meta[ $key ] = maybe_unserialize( $custom_field );
-		}
+		$total = 0;
 
-		if ( ! is_array( $custom_fields_meta ) ) {
-			return 0;
-		}
+		foreach ( $custom_fields_meta as $custom_field ) {
+			$custom_field_data = maybe_unserialize( $custom_field );
 
-		$average = 0;
+			if ( ! is_array( $custom_field_data ) ) {
+				continue;
+			}
 
-		foreach ( $custom_fields_meta as $custom_field_data ) {
 			foreach ( $custom_field_data as $custom_field_children ) {
-				$average += count( $custom_field_children );
+				if ( ! is_array( $custom_field_children ) ) {
+					continue;
+				}
+
+				$total += count( $custom_field_children );
 			}
 		}
 
-		return (int) floor( $average / count( $custom_fields_meta ) );
+		return $this->get_average( $total, count( $custom_fields_meta ) );
 	}
 
+	/**
+	 * Returns a floored average, or 0 when there is nothing to average.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param int $total Sum of the values.
+	 * @param int $count Number of values.
+	 * @return int
+	 */
+	private function get_average( $total, $count ) {
+		if ( 0 === $count ) {
+			return 0;
+		}
+
+		return (int) floor( $total / $count );
+	}
 }

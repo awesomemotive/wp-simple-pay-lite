@@ -27,22 +27,22 @@ class PluginCustomersSettings extends AbstractProductEducation implements Subscr
 
 	/**
 	 * {@inheritdoc}
+	 *
+	 * @since 4.4.0
+	 * @since 4.17.8 Lite only. Pro loads the Subscription Management settings
+	 *               on every license, so the upsell no longer shows there.
 	 */
 	public function get_subscribed_events() {
-		// Lite or Personal.
-		if (
-			true === $this->license->is_lite() ||
-			false === $this->license->is_pro( 'personal', '>' )
-		) {
-			return array(
-				'simpay_register_settings_sections'        => 'register_section',
-				'simpay_register_settings_subsections'     => 'register_subsections',
-				'simpay_admin_page_settings_customers_end' => 'upsell',
-			);
+		// Pro, with or without a license: the settings themselves are shown.
+		if ( false === $this->license->is_lite() ) {
+			return array();
 		}
 
-		// Non-Personal Pro.
-		return array();
+		return array(
+			'simpay_register_settings_sections'        => 'register_section',
+			'simpay_register_settings_subsections'     => 'register_subsections',
+			'simpay_admin_page_settings_customers_end' => 'upsell',
+		);
 	}
 
 	/**
@@ -53,7 +53,7 @@ class PluginCustomersSettings extends AbstractProductEducation implements Subscr
 	 * @param \SimplePay\Core\Settings\Section_Collection $sections Section collection.
 	 * @return void
 	 */
-	function register_section( $sections ) {
+	public function register_section( $sections ) {
 		$emails = new Settings\Section(
 			array(
 				'id'       => 'customers',
@@ -77,7 +77,7 @@ class PluginCustomersSettings extends AbstractProductEducation implements Subscr
 	 * @param \SimplePay\Core\Settings\Subsection_Collection $subsections Subsections collection.
 	 * @return void
 	 */
-	function register_subsections( $subsections ) {
+	public function register_subsections( $subsections ) {
 		// General.
 		$general = new Settings\Subsection(
 			array(
@@ -141,5 +141,4 @@ class PluginCustomersSettings extends AbstractProductEducation implements Subscr
 		// @todo use a ViewLoader
 		include_once SIMPLE_PAY_DIR . '/views/admin-education-plugin-customers-settings.php';
 	}
-
 }

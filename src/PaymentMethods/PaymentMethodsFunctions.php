@@ -351,6 +351,14 @@ function get_form_payment_method_fee_recovery_amount(
  * @link https://docs.stripe.com/payments/afterpay-clearpay#payment-options
  * @link https://docs.stripe.com/payments/zip
  * @link https://docs.stripe.com/payments/alma
+ * @link https://docs.stripe.com/payments/bizum
+ * @link https://docs.stripe.com/payments/twint
+ * @link https://docs.stripe.com/payments/eps
+ * @link https://docs.stripe.com/payments/satispay
+ * @link https://docs.stripe.com/payments/mb-way
+ * @link https://docs.stripe.com/payments/paynow
+ * @link https://docs.stripe.com/payments/paypay
+ * @link https://docs.stripe.com/payments/pay-by-bank
  * @since 4.17.5
  *
  * @return array<string, array<string, mixed>>
@@ -413,6 +421,87 @@ function get_payment_method_amount_limits(): array {
 				'eur' => array(
 					'min' => 5000,
 					'max' => 500000,
+				),
+			),
+		),
+		// Bizum transaction range (0.50–5,000.00 EUR), as published by Stripe.
+		'bizum'             => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'eur' => array(
+					'min' => 50,
+					'max' => 500000,
+				),
+			),
+		),
+		// TWINT transaction range (0.50–5,000 CHF), as published by Stripe.
+		'twint'             => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'chf' => array(
+					'min' => 50,
+					'max' => 500000,
+				),
+			),
+		),
+		// EPS minimum (1.00 EUR), as published by Stripe. Stripe sets no maximum.
+		'eps'               => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'eur' => array(
+					'min' => 100,
+				),
+			),
+		),
+		// Satispay transaction range (0.50–999,999.99 EUR), as published by Stripe.
+		'satispay'          => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'eur' => array(
+					'min' => 50,
+					'max' => 99999999,
+				),
+			),
+		),
+		// MB WAY transaction range (0.50–5,000.00 EUR), as published by Stripe.
+		'mb_way'            => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'eur' => array(
+					'min' => 50,
+					'max' => 500000,
+				),
+			),
+		),
+		// PayNow transaction range (0.50–200,000.00 SGD), as published by Stripe.
+		'paynow'            => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'sgd' => array(
+					'min' => 50,
+					'max' => 20000000,
+				),
+			),
+		),
+		// PayPay transaction range (50–1,000,000 JPY, a zero-decimal currency),
+		// as published by Stripe.
+		'paypay'            => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'jpy' => array(
+					'min' => 50,
+					'max' => 1000000,
+				),
+			),
+		),
+		// Pay by Bank default range (0.50–10,000 GBP), as published by Stripe.
+		// Stripe publishes no EUR range, so EUR payments are not limited.
+		'pay_by_bank'       => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'gbp' => array(
+					'min' => 50,
+					'max' => 1000000,
 				),
 			),
 		),
@@ -708,4 +797,101 @@ function get_payment_method_amount_ranges( $payment_method_type, $limits = null 
 	}
 
 	return $ranges;
+}
+
+/**
+ * Determines if a payment form has a payment method saved (enabled).
+ *
+ * @since 4.17.8
+ *
+ * @param string $payment_method_id     Payment method ID, e.g. `twint`.
+ * @param mixed  $saved_payment_methods The payment form's saved payment method
+ *                                      settings, keyed by payment method ID.
+ * @return bool True if the payment method is enabled on the payment form.
+ */
+function is_payment_method_saved( $payment_method_id, $saved_payment_methods ): bool {
+	return (
+		is_array( $saved_payment_methods ) &&
+		isset( $saved_payment_methods[ $payment_method_id ] ) &&
+		is_array( $saved_payment_methods[ $payment_method_id ] ) &&
+		! empty( $saved_payment_methods[ $payment_method_id ]['id'] )
+	);
+}
+
+/**
+ * Groups payment methods for the payment form builder's payment method list.
+ *
+ * - `available`: Payment methods shown in the main, sortable list. These are
+ *   the payment methods the Stripe account can use, including those that are
+ *   only locked by the license level, which stay visible as an upgrade prompt.
+ *   A payment method that cannot be used but is already saved on the payment
+ *   form is also kept here, so the change does not go unnoticed.
+ * - `unavailable`: Payment methods the Stripe account cannot use, where
+ *   `PaymentMethod::is_available()` is false. These are shown in a separate,
+ *   collapsed group below the main list.
+ *
+ * The order of the given payment methods is kept inside each group. Anything
+ * that is not a `PaymentMethod` is dropped.
+ *
+ * @since 4.17.8
+ *
+ * @param array<int|string, mixed> $payment_methods       Payment methods to group.
+ * @param mixed                    $saved_payment_methods Optional. The payment form's saved payment
+ *                                                        method settings, keyed by payment method ID.
+ *                                                        Default empty array.
+ * @return array{available: array<int, \SimplePay\Core\PaymentMethods\PaymentMethod>, unavailable: array<int, \SimplePay\Core\PaymentMethods\PaymentMethod>}
+ */
+function group_payment_methods_by_availability( $payment_methods, $saved_payment_methods = array() ): array {
+	$groups = array(
+		'available'   => array(),
+		'unavailable' => array(),
+	);
+
+	if ( ! is_array( $payment_methods ) ) {
+		return $groups;
+	}
+
+	foreach ( $payment_methods as $payment_method ) {
+		if ( ! $payment_method instanceof PaymentMethod ) {
+			continue;
+		}
+
+		$group = (
+			true === $payment_method->is_available() ||
+			is_payment_method_saved( $payment_method->id, $saved_payment_methods )
+		)
+			? 'available'
+			: 'unavailable';
+
+		$groups[ $group ][] = $payment_method;
+	}
+
+	return $groups;
+}
+
+/**
+ * Returns the payment methods the payment form builder's "Popular" filter
+ * shows, which is the filter the payment method list starts with.
+ *
+ * @since 4.17.8
+ *
+ * @param array<int|string, mixed> $payment_methods Payment methods to filter.
+ * @return array<int, \SimplePay\Core\PaymentMethods\PaymentMethod>
+ */
+function get_popular_payment_methods( $payment_methods ): array {
+	if ( ! is_array( $payment_methods ) ) {
+		return array();
+	}
+
+	return array_values(
+		array_filter(
+			$payment_methods,
+			function ( $payment_method ) {
+				return (
+					$payment_method instanceof PaymentMethod &&
+					'popular' === $payment_method->scope
+				);
+			}
+		)
+	);
 }

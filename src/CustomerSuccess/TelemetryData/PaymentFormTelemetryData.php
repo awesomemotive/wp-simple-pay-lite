@@ -57,8 +57,12 @@ class PaymentFormTelemetryData extends AbstractTelemetryData {
 				case 'embedded':
 					$display_type = 'type_on_site';
 					break;
+				case 'overlay':
+					$display_type = 'type_overlay';
+					break;
 				default:
-					$display_type = 'type_on_site';
+					// Forms fall back to Stripe Checkout when no display type is set.
+					$display_type = 'type_off_site';
 					break;
 			}
 
@@ -66,7 +70,7 @@ class PaymentFormTelemetryData extends AbstractTelemetryData {
 				$counts[ $display_type ] = 0;
 			}
 
-			$counts[ $display_type ]++;
+			++$counts[ $display_type ];
 		}
 
 		return $counts;
@@ -136,7 +140,7 @@ class PaymentFormTelemetryData extends AbstractTelemetryData {
 				$taxes[ $tax_type ] = 0;
 			}
 
-			$taxes[ $tax_type ]++;
+			++$taxes[ $tax_type ];
 		}
 
 		return $taxes;

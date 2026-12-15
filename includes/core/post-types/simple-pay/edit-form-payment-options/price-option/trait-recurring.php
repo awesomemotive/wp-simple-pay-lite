@@ -503,7 +503,7 @@ trait Recurring {
 
 					<?php
 					esc_html_e(
-						'Webooks are required.',
+						'Webhooks are required.',
 						'stripe'
 					);
 					?>

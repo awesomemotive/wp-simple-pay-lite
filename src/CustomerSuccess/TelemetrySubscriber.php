@@ -129,7 +129,6 @@ class TelemetrySubscriber implements SubscriberInterface, LicenseAwareInterface 
 				'user-agent'  => 'WPSP/' . SIMPLE_PAY_VERSION . '; ' . $data['id'],
 			)
 		);
-
 	}
 
 	/**
@@ -152,12 +151,11 @@ class TelemetrySubscriber implements SubscriberInterface, LicenseAwareInterface 
 
 		$home_url = get_home_url();
 		$uuid     = wp_generate_uuid4();
-		$today    = gmdate( 'now' );
+		$today    = gmdate( 'Y-m-d H:i:s' );
 		$id       = md5( $home_url . $uuid . $today );
 
 		update_option( 'simpay_telemetry_uuid', $id, false );
 
 		return $id;
 	}
-
 }

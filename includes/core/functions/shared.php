@@ -383,14 +383,20 @@ function simpay_get_test_mode_badge() {
 }
 
 /**
- * Returns the Stripe Secret Key for the current payment mode.
+ * Returns the Stripe Secret Key for the current payment mode, or for the
+ * payment mode given.
  *
  * @since 3.0.0
+ * @since 4.17.8 Added the `$livemode` parameter.
  *
+ * @param bool|null $livemode Optional. True for the live key, false for the
+ *                            test key. Default null, the current payment mode.
  * @return string
  */
-function simpay_get_secret_key() {
-	$test_mode = simpay_is_test_mode();
+function simpay_get_secret_key( $livemode = null ) {
+	$test_mode = null === $livemode
+		? simpay_is_test_mode()
+		: ! $livemode;
 
 	$setting_key = $test_mode
 		? 'test_secret_key'

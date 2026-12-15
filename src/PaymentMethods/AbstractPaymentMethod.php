@@ -76,6 +76,9 @@ abstract class AbstractPaymentMethod {
 		// Redirect to failure if PaymentIntent cannot be found.
 		if ( false === $payment_intent ) {
 			wp_safe_redirect( $failure_page );
+			$this->exit_after_redirect();
+
+			return;
 		}
 
 		// Do nothing if the Intent has succeeded.
@@ -95,5 +98,21 @@ abstract class AbstractPaymentMethod {
 
 		// Redirect to failure page.
 		wp_safe_redirect( $failure_page );
+		$this->exit_after_redirect();
+	}
+
+	/**
+	 * Ends the request after a redirect to the payment failure page.
+	 *
+	 * Without it the PaymentIntent checks keep running after the redirect
+	 * (reading `status` on `false` when no PaymentIntent was found) and the
+	 * page itself still renders. Kept separate so tests can replace it.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @return void
+	 */
+	protected function exit_after_redirect(): void {
+		exit;
 	}
 }

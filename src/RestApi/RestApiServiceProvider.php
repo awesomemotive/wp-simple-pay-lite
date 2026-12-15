@@ -58,6 +58,9 @@ class RestApiServiceProvider extends AbstractPluginServiceProvider implements Li
 			// Subscriptions Managment.
 			'rest-api-subscription-managment-send-subscriptions',
 
+			// Internal: subscription management.
+			'rest-api-internal-subscription-manage',
+
 			// Embedded Components.
 			'rest-api-internal-embedded-components-embedding-secret',
 
@@ -167,6 +170,12 @@ class RestApiServiceProvider extends AbstractPluginServiceProvider implements Li
 			\SimplePay\Core\RestApi\Internal\SubscriptionsManagement\SendSubscriptions::class
 		)
 			->withArgument( $container->get( 'email-manage-subscriptions' ) );
+
+		// Subscription management (pause/resume).
+		$container->share(
+			'rest-api-internal-subscription-manage',
+			Internal\Subscription\ManageSubscriptionRoute::class
+		);
 
 		// Embedded Components.
 		$container->share(
