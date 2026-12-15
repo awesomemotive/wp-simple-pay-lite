@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T13:33:47+00:00\n"
+"POT-Creation-Date: 2026-12-15T14:03:00+00:00\n"
 "Project-Id-Version: WP Simple Pay Lite 4.17.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-simple-pay-lite\n"
 "X-Domain: stripe\n"
@@ -313,10 +313,6 @@ msgstr ""
 #: includes/core/admin/functions/notices.php:194
 #, php-format
 msgid "Many web hosts can give you instructions on how/where to upgrade your version of PHP through their control panel, or may even be able to do it for you. If you need to change hosts, please see %1$sour hosting recommendations%2$s."
-msgstr ""
-
-#: includes/core/api/subscriptions.php:263
-msgid "This Subscription has already been canceled and cannot be paused."
 msgstr ""
 
 #. translators: %1$s Plugin name, do not translate. %2$s Requirement name, do not translate. %3$s Requirement version, do not translate.
@@ -15196,59 +15192,31 @@ msgstr ""
 msgid "The currency to use for the report."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:64
-msgid "Payment mode the Subscription belongs to. Defaults to the current payment mode."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:143
-msgid "Pausing subscriptions requires WP Simple Pay Pro on the Plus plan or higher."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:174
-msgid "A canceled subscription cannot be paused."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:186
-msgid "Payment collection for this subscription is already paused."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:209
-msgid "Payment collection for this subscription has been paused. No invoices will be generated until it is resumed."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:248
-msgid "A canceled subscription cannot be resumed."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:260
-msgid "Payment collection for this subscription is not paused."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:279
-msgid "Payment collection for this subscription has been resumed."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:323
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:117
 msgid "This subscription has already been canceled."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:338
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:132
 msgid "This subscription is already set to cancel at the end of the current billing period."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:361
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:155
 msgid "The subscription will be canceled at the end of the current billing period."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:365
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:159
 msgid "The subscription has been canceled."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:427
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:205
+msgid "Payment mode the Subscription belongs to. Defaults to the current payment mode."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:245
 msgid "No test mode Stripe secret key is set. Connect Stripe in test mode to manage this subscription."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:428
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:246
 msgid "No live mode Stripe secret key is set. Connect Stripe in live mode to manage this subscription."
 msgstr ""
 
