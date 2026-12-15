@@ -11,6 +11,7 @@
 
 namespace SimplePay\Core\Admin\ListTable;
 
+use SimplePay\Core\AdminPage\SubscriptionsPage;
 use SimplePay\Core\Subscription\SubscriptionStatus;
 use SimplePay\Core\Utils\AccountScope;
 use WP_List_Table;
@@ -44,6 +45,8 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
  *     cancel_at_period_end: string,
  *     canceled_at: string|null,
  *     trial_end: string|null,
+ *     collection_paused?: string,
+ *     paused_at?: string|null,
  *     application_fee: string,
  *     date_created: string,
  *     date_modified: string,
@@ -218,7 +221,14 @@ class SubscriptionsListTable extends WP_List_Table {
 	 * A view can cover more than one stored status (e.g. "Incomplete" also
 	 * matches `incomplete_expired`).
 	 *
+	 * Pausing payment collection leaves the stored Stripe status as it was
+	 * (usually `active`) and sets `collection_paused`. So the "Paused" view
+	 * also matches those rows, and every other view leaves them out. An ended
+	 * subscription is never paused, whatever the flag says. This mirrors
+	 * `SubscriptionStatus::is_paused()`.
+	 *
 	 * @since 4.17.4
+	 * @since 4.17.8 Takes paused payment collection into account.
 	 *
 	 * @param string $status_key Status view key.
 	 * @return string
@@ -232,9 +242,21 @@ class SubscriptionsListTable extends WP_List_Table {
 			: array( $status_key );
 
 		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+		$ended        = implode( ', ', array_fill( 0, count( SubscriptionStatus::ENDED ), '%s' ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders is a list of %s placeholders.
-		return $wpdb->prepare( " AND status IN ( {$placeholders} )", $statuses );
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders and $ended are lists of %s placeholders.
+		if ( 'paused' === $status_key ) {
+			return $wpdb->prepare(
+				" AND ( status IN ( {$placeholders} ) OR ( collection_paused = 1 AND status NOT IN ( {$ended} ) ) )",
+				array_merge( $statuses, SubscriptionStatus::ENDED )
+			);
+		}
+
+		return $wpdb->prepare(
+			" AND status IN ( {$placeholders} ) AND ( collection_paused = 0 OR status IN ( {$ended} ) )",
+			array_merge( $statuses, SubscriptionStatus::ENDED )
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 	}
 
 	/**
@@ -273,16 +295,21 @@ class SubscriptionsListTable extends WP_List_Table {
 		// One grouped query for every status, rather than one per view.
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is built from $wpdb->prepare() fragments.
 		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
-			"SELECT status, COUNT(*) AS total
+			"SELECT status, collection_paused, COUNT(*) AS total
 			FROM {$wpdb->prefix}wpsp_subscriptions {$where}
-			GROUP BY status"
+			GROUP BY status, collection_paused"
 		);
 		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		$by_status = array();
 
+		// Count a row under the status it is shown as, so a subscription with
+		// paused payment collection counts as "Paused", not "Active".
 		foreach ( (array) $rows as $count_row ) {
-			$by_status[ (string) $count_row->status ] = (int) $count_row->total;
+			$status = SubscriptionStatus::get_display_status( $count_row );
+
+			$by_status[ $status ] = ( isset( $by_status[ $status ] ) ? $by_status[ $status ] : 0 )
+				+ (int) $count_row->total;
 		}
 
 		$statuses = $this->get_status_views();
@@ -594,6 +621,12 @@ class SubscriptionsListTable extends WP_List_Table {
 			),
 		);
 
+		$pause_action = $this->get_pause_row_action( $item );
+
+		if ( '' !== $pause_action ) {
+			$actions[ SubscriptionStatus::get_pause_action( $item ) ] = $pause_action;
+		}
+
 		$id_link = sprintf(
 			'<a href="%s"><strong>#%d</strong></a>',
 			esc_url( $detail_url ),
@@ -605,6 +638,56 @@ class SubscriptionsListTable extends WP_List_Table {
 			: '';
 
 		return $id_link . $object_id . $this->row_actions( $actions );
+	}
+
+	/**
+	 * Returns the Pause or Resume row action that fits the subscription's
+	 * current state, or an empty string when neither applies.
+	 *
+	 * The button is handled by `simpay-admin-subscriptions.js`, which calls
+	 * the `wpsp/__internal__/subscription/pause|resume` REST routes.
+	 *
+	 * @since 4.17.8
+	 * @since {next} Opens the upgrade modal in Lite.
+	 *
+	 * @param Subscription_Row $item Subscription row.
+	 * @return string
+	 */
+	private function get_pause_row_action( $item ) {
+		$action = SubscriptionStatus::get_pause_action( $item );
+
+		if ( '' === $action || empty( $item->_object_id ) ) {
+			return '';
+		}
+
+		// Lite: the action opens the upgrade modal (escaped when built).
+		$upsell = SubscriptionsPage::get_pause_upsell_attributes();
+
+		if ( SubscriptionStatus::ACTION_RESUME === $action ) {
+			$label      = __( 'Resume', 'stripe' );
+			$aria_label = sprintf(
+				/* translators: %d Subscription record ID. */
+				__( 'Resume subscription #%d', 'stripe' ),
+				absint( $item->id )
+			);
+		} else {
+			$label      = __( 'Pause', 'stripe' );
+			$aria_label = sprintf(
+				/* translators: %d Subscription record ID. */
+				__( 'Pause subscription #%d', 'stripe' ),
+				absint( $item->id )
+			);
+		}
+
+		return sprintf(
+			'<button type="button" class="button-link simpay-subscription-pause-action" data-pause-action="%1$s" data-subscription-id="%2$s" data-livemode="%3$s" aria-label="%4$s"%6$s>%5$s</button>',
+			esc_attr( $action ),
+			esc_attr( $item->_object_id ),
+			esc_attr( $item->livemode ? '1' : '0' ),
+			esc_attr( $aria_label ),
+			esc_html( $label ),
+			$upsell ? ' ' . $upsell : ''
+		);
 	}
 
 	/**
@@ -747,15 +830,20 @@ class SubscriptionsListTable extends WP_List_Table {
 	 * Renders the status column.
 	 *
 	 * @since 4.17.4
+	 * @since 4.17.8 Shows "Paused" when payment collection is paused.
 	 *
 	 * @param Subscription_Row $item Subscription row.
 	 * @return string
 	 */
 	protected function column_status( $item ) {
+		// Paused payment collection shows as "Paused", although its stored
+		// Stripe status is still `active`.
+		$status = SubscriptionStatus::get_display_status( $item );
+
 		return sprintf(
 			'<span class="simpay-txn-status simpay-txn-status--%s">%s</span>',
-			esc_attr( $item->status ),
-			esc_html( $this->get_status_label( $item->status ) )
+			esc_attr( $status ),
+			esc_html( $this->get_status_label( $status ) )
 		);
 	}
 
@@ -785,7 +873,8 @@ class SubscriptionsListTable extends WP_List_Table {
 	protected function column_current_period_end( $item ) {
 		$period_end_type = SubscriptionStatus::get_period_end_type(
 			$item->status,
-			$item->cancel_at_period_end
+			$item->cancel_at_period_end,
+			SubscriptionStatus::is_collection_paused( $item )
 		);
 
 		if ( '' === $period_end_type || empty( $item->current_period_end ) ) {

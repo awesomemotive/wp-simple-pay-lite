@@ -601,7 +601,11 @@ class SiteHealthDebugInformation implements SubscriberInterface, LicenseAwareInt
 		// had an upgrade recorded as done without its ALTER applying, and
 		// inserts into it fail (#3582).
 		$upgrade_columns = array(
-			'wpsp_subscriptions' => array( 'stripe_account_id' ),
+			'wpsp_subscriptions' => array(
+				'stripe_account_id',
+				'collection_paused',
+				'paused_at',
+			),
 			'wpsp_transactions'  => array(
 				'payment_method_type',
 				'amount_refunded',

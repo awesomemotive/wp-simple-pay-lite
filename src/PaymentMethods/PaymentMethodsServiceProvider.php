@@ -52,6 +52,15 @@ class PaymentMethodsServiceProvider extends AbstractPluginServiceProvider implem
 			$container->share( 'payment-methods-blik', PaymentMethod\BLIKPaymentMethod::class );
 			$container->share( 'payment-methods-zip', PaymentMethod\ZipPaymentMethod::class );
 			$container->share( 'payment-methods-alma', PaymentMethod\AlmaPaymentMethod::class );
+			$container->share( 'payment-methods-bizum', PaymentMethod\BizumPaymentMethod::class );
+			$container->share( 'payment-methods-twint', PaymentMethod\TwintPaymentMethod::class );
+			$container->share( 'payment-methods-eps', PaymentMethod\EPSPaymentMethod::class );
+			$container->share( 'payment-methods-revolut-pay', PaymentMethod\RevolutPayPaymentMethod::class );
+			$container->share( 'payment-methods-satispay', PaymentMethod\SatispayPaymentMethod::class );
+			$container->share( 'payment-methods-mb-way', PaymentMethod\MBWayPaymentMethod::class );
+			$container->share( 'payment-methods-paynow', PaymentMethod\PayNowPaymentMethod::class );
+			$container->share( 'payment-methods-paypay', PaymentMethod\PayPayPaymentMethod::class );
+			$container->share( 'payment-methods-pay-by-bank', PaymentMethod\PayByBankPaymentMethod::class );
 		}
 		// Register the payment methods subscriber.
 		$container->share( 'payment-methods-subscriber', PaymentMethodsSubscriber::class );
@@ -91,6 +100,15 @@ class PaymentMethodsServiceProvider extends AbstractPluginServiceProvider implem
 			'payment-methods-blik',
 			'payment-methods-zip',
 			'payment-methods-alma',
+			'payment-methods-bizum',
+			'payment-methods-twint',
+			'payment-methods-eps',
+			'payment-methods-revolut-pay',
+			'payment-methods-satispay',
+			'payment-methods-mb-way',
+			'payment-methods-paynow',
+			'payment-methods-paypay',
+			'payment-methods-pay-by-bank',
 			'payment-methods-subscriber',
 		);
 

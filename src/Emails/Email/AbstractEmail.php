@@ -99,6 +99,89 @@ abstract class AbstractEmail implements EmailInterface, NotificationAwareInterfa
 	}
 
 	/**
+	 * Determines if the email is enabled for the given payment type, and should send.
+	 *
+	 * Some emails (e.g. Payment Confirmation, Payment Notification) support
+	 * independently enabling or disabling delivery for one-time payments versus
+	 * subscription payments (`email_{id}_one_time` / `email_{id}_subscription`).
+	 * Emails that do not define these type-specific settings -- or sites that
+	 * have not yet migrated from the legacy combined setting -- fall back to
+	 * the shared `is_enabled()` value for every type.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param string $type Payment type. Accepts 'one_time', 'subscription', or 'trial'.
+	 * @return bool
+	 */
+	public function is_enabled_for_payment_type( $type ) {
+		if ( ! static::is_available() ) {
+			return false;
+		}
+
+		$setting_id = sprintf(
+			'email_%s_%s',
+			static::get_id(),
+			'trial' === $type ? 'subscription' : $type
+		);
+
+		/** @var array<string, mixed> $settings */
+		$settings = simpay_get_settings();
+
+		/** This filter is documented in includes/core/functions/shared.php */
+		$filtered_settings = apply_filters( 'simpay_global_settings', $settings );
+
+		if ( ! is_array( $filtered_settings ) ) {
+			$filtered_settings = $settings;
+		}
+
+		// If a type-specific setting has not been set or filtered in (this
+		// email does not support the split, or the migration has not run
+		// yet), fall back to the combined "enabled" setting so behavior does
+		// not change unexpectedly.
+		if ( ! isset( $filtered_settings[ $setting_id ] ) ) {
+			return $this->is_enabled();
+		}
+
+		// Code that turned this email off by filtering the legacy combined
+		// setting keeps working after the migration.
+		if ( $this->is_legacy_setting_filtered_off( $settings, $filtered_settings ) ) {
+			return false;
+		}
+
+		return 'yes' === $filtered_settings[ $setting_id ];
+	}
+
+	/**
+	 * Determines if the `simpay_global_settings` filter forces the legacy
+	 * combined `email_{id}` setting to "no".
+	 *
+	 * The legacy setting is no longer editable once the one-time and
+	 * subscription settings exist, so the stored value is ignored. Only a
+	 * filtered value that differs from the stored value (or from the 'yes'
+	 * default when nothing is stored) counts.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param array<string, mixed> $settings Stored settings.
+	 * @param array<string, mixed> $filtered_settings Settings after the `simpay_global_settings` filter.
+	 * @return bool
+	 */
+	private function is_legacy_setting_filtered_off( $settings, $filtered_settings ) {
+		$legacy_id = sprintf( 'email_%s', static::get_id() );
+
+		if ( ! isset( $filtered_settings[ $legacy_id ] ) ) {
+			return false;
+		}
+
+		$stored = isset( $settings[ $legacy_id ] )
+			? $settings[ $legacy_id ]
+			: 'yes';
+
+		return 'no' === $filtered_settings[ $legacy_id ] &&
+			$stored !== $filtered_settings[ $legacy_id ];
+	}
+
+	/**
 	 * Returns a list of emails that should be forced to use a styled theme.
 	 *
 	 * @since 4.7.3

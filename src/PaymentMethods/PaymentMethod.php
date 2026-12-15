@@ -270,23 +270,50 @@ class PaymentMethod {
 
 		if ( ! empty( $args['icon'] ) ) {
 			$svg_kses = array(
-				'svg'  => array(
+				'svg'            => array(
 					'width'   => true,
 					'height'  => true,
 					'viewbox' => true,
 					'xmlns'   => true,
 				),
-				'path' => array(
+				'path'           => array(
 					'fill'      => true,
 					'fill-rule' => true,
 					'd'         => true,
 					'transform' => true,
 				),
-				'g'    => array(
+				'g'              => array(
 					'fill'      => true,
 					'fill-rule' => true,
 					'd'         => true,
 					'transform' => true,
+				),
+				// Gradients, used by brand marks copied from Stripe
+				// (TWINT, BLIK). @since 4.17.8.
+				'defs'           => array(),
+				'lineargradient' => array(
+					'id'                => true,
+					'x1'                => true,
+					'x2'                => true,
+					'y1'                => true,
+					'y2'                => true,
+					'gradientunits'     => true,
+					'gradienttransform' => true,
+				),
+				'radialgradient' => array(
+					'id'                => true,
+					'cx'                => true,
+					'cy'                => true,
+					'r'                 => true,
+					'fx'                => true,
+					'fy'                => true,
+					'gradientunits'     => true,
+					'gradienttransform' => true,
+				),
+				'stop'           => array(
+					'offset'       => true,
+					'stop-color'   => true,
+					'stop-opacity' => true,
 				),
 			);
 

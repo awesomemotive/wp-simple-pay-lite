@@ -220,6 +220,16 @@ class PriceOption {
 	public $recurring_amount_toggle_label;
 
 	/**
+	 * Optional. Comma-separated list of email address(es) that should
+	 * receive the "Payment Notification" email when this specific
+	 * price/product is purchased, overriding the global recipient setting.
+	 *
+	 * @since 4.17.8
+	 * @var string
+	 */
+	public $notification_recipients = '';
+
+	/**
 	 * Optional. Stripe Price or Plan (legacy) for legacy filter usage.
 	 *
 	 * @since 4.1.0
@@ -274,6 +284,10 @@ class PriceOption {
 	 *     @type int    $unit_amount Line item amount.
 	 *     @type string $currency    Line item currency.
 	 *   }
+	 *   @type string $notification_recipients Optional. Comma-separated list of
+	 *                                          email address(es) to notify when
+	 *                                          this price/product is purchased,
+	 *                                          overriding the global recipient.
 	 * }
 	 * @param \SimplePay\Core\Abstracts\Form $form Payment Form.
 	 * @param string|null                    $instance_id Price option instance ID.
@@ -524,6 +538,14 @@ class PriceOption {
 		// Recurring amount toggle label.
 		if ( isset( $price_data['recurring_amount_toggle_label'] ) ) {
 			$this->recurring_amount_toggle_label = $price_data['recurring_amount_toggle_label'];
+		}
+
+		// Notification recipient override. Invalid/empty email addresses are
+		// discarded, resulting in an empty string (no override).
+		if ( isset( $price_data['notification_recipients'] ) ) {
+			$this->notification_recipients = simpay_sanitize_email_list(
+				$price_data['notification_recipients']
+			);
 		}
 	}
 
@@ -882,6 +904,13 @@ class PriceOption {
 		$price_data = get_object_vars( $this );
 		unset( $price_data['__unstable_stripe_object'] );
 		unset( $price_data['form'] );
+
+		// The notification recipient override is only used server-side to
+		// route the "Payment Notification" email and must never be exposed
+		// to the public via the payment form's client-side script
+		// variables (`simplePayForms`), which are output unauthenticated
+		// on any page displaying the form.
+		unset( $price_data['notification_recipients'] );
 
 		// Add inventory data.
 		if ( true === $this->form->is_managing_inventory() ) {

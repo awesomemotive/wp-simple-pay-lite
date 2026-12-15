@@ -28,12 +28,24 @@ $back_url = add_query_arg( // phpcs:ignore WordPress.NamingConventions.PrefixAll
 // Use per-subscription livemode for Stripe URLs (not global test mode).
 $stripe_prefix = $subscription->livemode ? '' : 'test/'; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
-$status_label = SimplePay\Core\Subscription\SubscriptionStatus::get_label( (string) $subscription->status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+// Paused payment collection shows as "Paused", although the Stripe status
+// stays `active`.
+$display_status = SimplePay\Core\Subscription\SubscriptionStatus::get_display_status( $subscription ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+$status_label   = SimplePay\Core\Subscription\SubscriptionStatus::get_label( $display_status ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
+// The one pause action that fits the current state: pause, resume, or none.
+$pause_action = ! empty( $subscription->object_id ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+	? SimplePay\Core\Subscription\SubscriptionStatus::get_pause_action( $subscription )
+	: '';
+
+// Cancel is offered until the subscription ends or is set to end.
+$can_cancel = ! empty( $subscription->object_id ) && SimplePay\Core\Subscription\SubscriptionStatus::can_cancel( $subscription ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 // Whether the period end is a renewal, an end date, or not worth showing.
 $period_end_type = SimplePay\Core\Subscription\SubscriptionStatus::get_period_end_type( // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 	(string) $subscription->status,
-	$subscription->cancel_at_period_end
+	$subscription->cancel_at_period_end,
+	SimplePay\Core\Subscription\SubscriptionStatus::is_collection_paused( $subscription )
 );
 
 $period_end_label = SimplePay\Core\Subscription\SubscriptionStatus::PERIOD_END_ENDS === $period_end_type // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
@@ -124,6 +136,18 @@ if ( ! empty( $subscription->billing_interval ) ) {
 
 	<hr class="wp-header-end">
 
+	<?php $pause_notice = SimplePay\Core\AdminPage\SubscriptionsPage::get_pause_notice(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound ?>
+
+	<?php if ( '' !== $pause_notice ) : ?>
+		<div class="notice notice-success inline simpay-subscription-pause-success">
+			<p><?php echo esc_html( $pause_notice ); ?></p>
+		</div>
+	<?php endif; ?>
+
+	<div class="notice notice-error inline simpay-subscription-pause-error" role="alert" hidden>
+		<p></p>
+	</div>
+
 	<div class="simpay-txn-detail-grid">
 
 		<!-- Left Column -->
@@ -209,10 +233,51 @@ if ( ! empty( $subscription->billing_interval ) ) {
 				</div>
 				<div class="inside">
 					<p>
-						<span class="simpay-txn-status simpay-txn-status--<?php echo esc_attr( (string) $subscription->status ); ?>">
+						<span class="simpay-txn-status simpay-txn-status--<?php echo esc_attr( $display_status ); ?>">
 							<?php echo esc_html( $status_label ); ?>
 						</span>
 					</p>
+					<?php if ( SimplePay\Core\Subscription\SubscriptionStatus::is_collection_paused( $subscription ) ) : ?>
+					<p class="simpay-txn-meta-row simpay-subscription-paused-since">
+						<span class="simpay-txn-meta-label"><?php esc_html_e( 'Paused Since', 'stripe' ); ?></span><br>
+						<?php echo ! empty( $subscription->paused_at ) ? esc_html( date_i18n( $date_format, (int) $subscription->paused_at ) ) : '&mdash;'; ?>
+						<br>
+						<span class="description"><?php esc_html_e( 'Payment collection is paused. The customer is not charged until it is resumed.', 'stripe' ); ?></span>
+					</p>
+					<?php endif; ?>
+					<?php if ( '' !== $pause_action || $can_cancel ) : ?>
+					<p class="simpay-subscription-pause-actions">
+						<?php if ( '' !== $pause_action ) : ?>
+						<button
+							type="button"
+							class="button simpay-subscription-pause-action"
+							data-pause-action="<?php echo esc_attr( $pause_action ); ?>"
+							data-subscription-id="<?php echo esc_attr( (string) $subscription->object_id ); ?>"
+							data-livemode="<?php echo esc_attr( $subscription->livemode ? '1' : '0' ); ?>"
+							<?php echo SimplePay\Core\AdminPage\SubscriptionsPage::get_pause_upsell_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built. ?>
+						>
+							<?php
+							if ( SimplePay\Core\Subscription\SubscriptionStatus::ACTION_RESUME === $pause_action ) {
+								esc_html_e( 'Resume subscription', 'stripe' );
+							} else {
+								esc_html_e( 'Pause subscription', 'stripe' );
+							}
+							?>
+						</button>
+						<?php endif; ?>
+						<?php if ( $can_cancel ) : ?>
+						<button
+							type="button"
+							class="button simpay-subscription-pause-action simpay-subscription-cancel-action"
+							data-pause-action="cancel"
+							data-subscription-id="<?php echo esc_attr( (string) $subscription->object_id ); ?>"
+							data-livemode="<?php echo esc_attr( $subscription->livemode ? '1' : '0' ); ?>"
+						>
+							<?php esc_html_e( 'Cancel subscription', 'stripe' ); ?>
+						</button>
+						<?php endif; ?>
+					</p>
+					<?php endif; ?>
 					<p class="simpay-txn-meta-row">
 						<span class="simpay-txn-meta-label"><?php esc_html_e( 'Created', 'stripe' ); ?></span><br>
 						<?php echo ! empty( $subscription->date_created ) ? esc_html( date_i18n( $date_format, (int) $subscription->date_created ) ) : '&mdash;'; ?>

@@ -12,26 +12,12 @@ import { enableDisableOneTimePaymentMethods } from './payment';
  * Toggles Payment Method visibility when filtering Payment Methods.
  *
  * @since 4.4.7
- *
- * @param {Object} e Change event.
- * @param {HTMLElement} e.target Payment Method filter toggle.
+ * @since 4.17.8 Uses the same visibility rules as the multiple line item setting.
  */
-function onFilter( { target } ) {
-	const filter = target.options[ target.selectedIndex ].value;
-	const multipleLineItemOption = document.getElementById(
-		'_allow_purchasing_multiple_line_items'
+function onFilter() {
+	enableDisableOneTimePaymentMethods(
+		document.getElementById( '_allow_purchasing_multiple_line_items' )
 	);
-	const paymentMethods = document.querySelectorAll(
-		'.simpay-panel-field-payment-method[data-payment-method]'
-	);
-
-	[ ...paymentMethods ].forEach( ( paymentMethod ) => {
-		const { scope } = JSON.parse( paymentMethod.dataset.paymentMethod );
-		const maybeShow = 'popular' === scope ? 'block' : 'none';
-
-		paymentMethod.style.display = 'all' === filter ? 'block' : maybeShow;
-		enableDisableOneTimePaymentMethods( multipleLineItemOption );
-	} );
 }
 
 domReady( () => {

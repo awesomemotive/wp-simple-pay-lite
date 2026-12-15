@@ -187,6 +187,26 @@ class Schema extends BerlinDBSchema {
 			'date_query' => true,
 		),
 
+		// collection_paused - whether Stripe's `pause_collection` is set. The
+		// Stripe status stays `active` while payment collection is paused.
+		array(
+			'name'       => 'collection_paused',
+			'type'       => 'tinyint',
+			'length'     => '1',
+			'default'    => 0,
+			'allow_null' => false,
+			'validate'   => 'intval',
+		),
+
+		// paused_at - when payment collection was paused, if known.
+		array(
+			'name'       => 'paused_at',
+			'type'       => 'datetime',
+			'default'    => null,
+			'allow_null' => true,
+			'date_query' => true,
+		),
+
 		// application_fee.
 		array(
 			'name'       => 'application_fee',

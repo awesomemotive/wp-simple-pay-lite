@@ -143,13 +143,15 @@ function togglePriceOptionSingle() {
 }
 
 /**
- * Updates the display label as settings change.
+ * Returns the label generated from a price option's amount and recurring
+ * interval, which is used when the price option has no custom label.
+ *
+ * @since 4.17.8
  *
  * @param {HTMLElement} priceEl Price container element.
+ * @return {string|null} Generated label. Null if it cannot be generated.
  */
-function onChangeLabel( priceEl ) {
-	const labelDisplay = priceEl.querySelector( '.simpay-price-label-display' );
-	const labelInput = priceEl.querySelector( '.simpay-price-label' );
+function getGeneratedLabel( priceEl ) {
 	let label;
 
 	const {
@@ -161,90 +163,124 @@ function onChangeLabel( priceEl ) {
 		},
 	} = simpayAdmin;
 
+	const currencyInput = priceEl.querySelector( '.simpay-price-currency' );
+	const amountInput = priceEl.querySelector( '.simpay-price-amount' );
+	const amountTypeInput = priceEl.querySelector(
+		'.simpay-price-amount-type'
+	);
+
+	const customAmountInput = priceEl.querySelector(
+		'.simpay-price-custom-amount input'
+	);
+	const customAmountToggle = priceEl.querySelector(
+		'.simpay-price-enable-custom-amount'
+	);
+
+	const currencySymbol =
+		currencyInput.options[ currencyInput.selectedIndex ].dataset.symbol;
+
+	if ( true === customAmountToggle.checked ) {
+		label = customAmountInput.value;
+	} else {
+		label = amountInput.value;
+	}
+
+	switch ( currencyPosition ) {
+		case 'left':
+			label = `${ currencySymbol }${ label }`;
+			break;
+		case 'left_space':
+			label = `${ currencySymbol } ${ label }`;
+			break;
+		case 'right':
+			label = `${ label }${ currencySymbol }`;
+			break;
+		case 'right_space':
+			label = `${ label } ${ currencySymbol }`;
+			break;
+	}
+
+	if ( true === customAmountToggle.checked ) {
+		label = customAmountLabel.replace( '%s', label );
+	}
+
+	if ( 'recurring' === amountTypeInput.value ) {
+		const recurringInterval = priceEl.querySelector(
+			'.simpay-price-recurring-interval'
+		);
+
+		const recurringIntervalCount = priceEl.querySelector(
+			'.simpay-price-recurring-interval-count'
+		);
+
+		if ( ! recurringInterval || ! recurringIntervalCount ) {
+			return null;
+		}
+
+		const recurringIntervalDisplayNouns =
+			recurringIntervals[
+				recurringInterval.options[ recurringInterval.selectedIndex ]
+					.value
+			];
+
+		let recurringIntervalDisplayReplaced = recurringIntervalDisplay;
+
+		recurringIntervalDisplayReplaced = recurringIntervalDisplayReplaced.replace(
+			'%1$s',
+			label
+		);
+
+		recurringIntervalDisplayReplaced = recurringIntervalDisplayReplaced.replace(
+			'%2$s',
+			recurringIntervalCount.value
+		);
+
+		recurringIntervalDisplayReplaced = recurringIntervalDisplayReplaced.replace(
+			'%3$s',
+			recurringIntervalCount.value === '1'
+				? recurringIntervalDisplayNouns[ 0 ]
+				: recurringIntervalDisplayNouns[ 1 ]
+		);
+
+		label = recurringIntervalDisplayReplaced;
+	}
+
+	return label;
+}
+
+/**
+ * Updates the display label as settings change.
+ *
+ * @param {HTMLElement} priceEl Price container element.
+ */
+function onChangeLabel( priceEl ) {
+	const labelDisplay = priceEl.querySelector( '.simpay-price-label-display' );
+	const labelInput = priceEl.querySelector( '.simpay-price-label' );
+	let generatedLabel = null;
+	let label;
+
+	// A price option with a custom label never needed its amount fields to
+	// build a label, so do not let a missing field stop the label updating.
+	try {
+		generatedLabel = getGeneratedLabel( priceEl );
+	} catch ( error ) {
+		generatedLabel = null;
+	}
+
+	// Lets other settings (per-price notification recipients) describe the
+	// price option by its amount and interval, even when it has a custom label.
+	if ( null !== generatedLabel ) {
+		priceEl.dataset.generatedLabel = generatedLabel;
+	} else {
+		delete priceEl.dataset.generatedLabel;
+	}
+
 	if ( '' !== labelInput.value ) {
 		label = labelInput.value;
+	} else if ( null !== generatedLabel ) {
+		label = generatedLabel;
 	} else {
-		const currencyInput = priceEl.querySelector( '.simpay-price-currency' );
-		const amountInput = priceEl.querySelector( '.simpay-price-amount' );
-		const amountTypeInput = priceEl.querySelector(
-			'.simpay-price-amount-type'
-		);
-
-		const customAmountInput = priceEl.querySelector(
-			'.simpay-price-custom-amount input'
-		);
-		const customAmountToggle = priceEl.querySelector(
-			'.simpay-price-enable-custom-amount'
-		);
-
-		const currencySymbol =
-			currencyInput.options[ currencyInput.selectedIndex ].dataset.symbol;
-
-		if ( true === customAmountToggle.checked ) {
-			label = customAmountInput.value;
-		} else {
-			label = amountInput.value;
-		}
-
-		switch ( currencyPosition ) {
-			case 'left':
-				label = `${ currencySymbol }${ label }`;
-				break;
-			case 'left_space':
-				label = `${ currencySymbol } ${ label }`;
-				break;
-			case 'right':
-				label = `${ label }${ currencySymbol }`;
-				break;
-			case 'right_space':
-				label = `${ label } ${ currencySymbol }`;
-				break;
-		}
-
-		if ( true === customAmountToggle.checked ) {
-			label = customAmountLabel.replace( '%s', label );
-		}
-
-		if ( 'recurring' === amountTypeInput.value ) {
-			const recurringInterval = priceEl.querySelector(
-				'.simpay-price-recurring-interval'
-			);
-
-			const recurringIntervalCount = priceEl.querySelector(
-				'.simpay-price-recurring-interval-count'
-			);
-
-			if ( ! recurringInterval || ! recurringIntervalCount ) {
-				return;
-			}
-
-			const recurringIntervalDisplayNouns =
-				recurringIntervals[
-					recurringInterval.options[ recurringInterval.selectedIndex ]
-						.value
-				];
-
-			let recurringIntervalDisplayReplaced = recurringIntervalDisplay;
-
-			recurringIntervalDisplayReplaced = recurringIntervalDisplayReplaced.replace(
-				'%1$s',
-				label
-			);
-
-			recurringIntervalDisplayReplaced = recurringIntervalDisplayReplaced.replace(
-				'%2$s',
-				recurringIntervalCount.value
-			);
-
-			recurringIntervalDisplayReplaced = recurringIntervalDisplayReplaced.replace(
-				'%3$s',
-				recurringIntervalCount.value === '1'
-					? recurringIntervalDisplayNouns[ 0 ]
-					: recurringIntervalDisplayNouns[ 1 ]
-			);
-
-			label = recurringIntervalDisplayReplaced;
-		}
+		return;
 	}
 
 	labelDisplay.innerHTML = label;

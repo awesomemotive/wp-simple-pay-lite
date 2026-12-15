@@ -174,12 +174,11 @@ class PaymentRefundedConfirmationEmail extends AbstractEmail {
 
 		// Check if the charge has been refunded.
 		if ( isset( $payment_confirmation_data['charge'] ) && isset( $payment_confirmation_data['charge']['amount_refunded'] ) ) {
-			// Localize to current timezone and formatting.
-			$date = get_date_from_gmt(
-				gmdate( 'Y-m-d H:i:s', $payment_confirmation_data['charge']->created ),
-				'U'
-			);
-			$date = date_i18n( get_option( 'date_format' ), $date ); // @phpstan-ignore-line
+			/** @var string $format */
+			$format = get_option( 'date_format' );
+
+			// Localize to the site's timezone and formatting.
+			$date = (string) wp_date( $format, $payment_confirmation_data['charge']->created );
 		}
 
 		return esc_html( $date );

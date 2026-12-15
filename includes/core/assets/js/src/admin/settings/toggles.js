@@ -49,8 +49,13 @@ function getSetting( settingObj ) {
 
 	if ( setting.length === 0 ) {
 		setting = settingRowEl.querySelectorAll(
-			`select[name="${ settingId }"]`
+			`select[name="simpay_settings[${ settingId }]"], select[name="${ settingId }"]`
 		);
+	}
+
+	// The row has no input this script can read, e.g. custom output.
+	if ( setting.length === 0 ) {
+		return {};
 	}
 
 	// Setting current value.
@@ -83,11 +88,15 @@ function toggleSettings( settingObj ) {
 	// Don't adjust dependent settings if this one is already hidden.
 	const currentRow = document.querySelector( `.simpay-settings-${ id }` );
 
-	if ( 'none' === currentRow.style.display ) {
+	if ( ! currentRow || 'none' === currentRow.style.display ) {
 		return;
 	}
 
-	const { currentValue } = getSetting( settingObj );
+	const { setting: inputs, currentValue } = getSetting( settingObj );
+
+	if ( ! inputs ) {
+		return;
+	}
 
 	// Toggle setting row visibility.
 	const toToggleRowEls = toggles.map( ( setting ) => {
@@ -132,7 +141,7 @@ domReady( () => {
 		toggleSettings( settingObj );
 
 		// Bind to setting input changes.
-		const { setting } = getSetting( settingObj );
+		const { setting = [] } = getSetting( settingObj );
 
 		setting.forEach( ( settingInput ) => {
 			settingInput.addEventListener( 'change', () => {

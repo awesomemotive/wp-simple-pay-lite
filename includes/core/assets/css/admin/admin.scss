@@ -753,6 +753,36 @@
 		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
 	}
 
+	// Payment methods the Stripe account cannot use, collapsed below the list.
+	.simpay-payment-methods-unavailable {
+		margin-top: 12px;
+
+		&__summary {
+			cursor: pointer;
+			padding: 4px 0;
+		}
+
+		&__label {
+			font-weight: 600;
+		}
+
+		&__names {
+			display: block;
+			margin: 2px 0 0 18px;
+		}
+
+		&[open] .simpay-payment-methods-unavailable__names {
+			display: none;
+		}
+
+		&__list {
+			margin-top: 8px;
+			border: 1px solid #ccd0d4;
+			border-radius: 4px;
+			box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+		}
+	}
+
 	.simpay-panel-field-payment-method {
 		display: block;
 		border-top: 1px solid #ccd0d4;
@@ -1088,8 +1118,15 @@
 		}
 	}
 
+	// The symbol is not a form control, so it does not receive WordPress core's
+	// input sizing (30px before WordPress 7.0, 40px after). Stretch it to the
+	// height of the amount input beside it instead of relying on a fixed height.
 	div.simpay-currency-symbol {
-		border-color: #7e8993;
+		display: flex;
+		align-items: center;
+		align-self: stretch;
+		box-sizing: border-box;
+		border-color: #949494;
 		border-style: solid;
 		background-color: #fff;
 	}
@@ -1482,8 +1519,15 @@
 	}
 }
 
+// The symbol is not a form control, so it does not receive WordPress core's
+// input sizing (30px before WordPress 7.0, 40px after). Stretch it to the
+// height of the amount input beside it instead of relying on a fixed height.
 div.simpay-currency-symbol {
-	border-color: #7e8993;
+	display: flex;
+	align-items: center;
+	align-self: stretch;
+	box-sizing: border-box;
+	border-color: #949494;
 	border-style: solid;
 	background-color: #fff;
 }
@@ -1521,7 +1565,9 @@ select.simpay-currency-symbol {
 	border-bottom-left-radius: 4px;
 }
 
-.simpay-template-explorer-open .show-settings {
+// The button is moved in to the branding bar and loses its `.show-settings`
+// class, so target the ID.
+.simpay-template-explorer-open #show-settings-link {
 	display: none !important;
 }
 

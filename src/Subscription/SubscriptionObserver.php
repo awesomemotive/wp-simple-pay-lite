@@ -18,6 +18,7 @@ namespace SimplePay\Core\Subscription;
 
 use SimplePay\Core\EventManagement\SubscriberInterface;
 use SimplePay\Core\StripeConnect\ApplicationFee;
+use SimplePay\Vendor\Stripe\StripeObject;
 
 /**
  * SubscriptionObserver class.
@@ -88,6 +89,13 @@ class SubscriptionObserver implements SubscriberInterface {
 				10,
 				2,
 			),
+			// Payment collection paused or resumed through WP Simple Pay. Keeps
+			// the record current on sites where webhooks arrive late or not
+			// at all.
+			'simpay_subscription_paused'          => 'sync_pause_state',
+			'simpay_subscription_resumed'         => 'sync_pause_state',
+			// Canceled, or set to cancel at period end, through WP Simple Pay.
+			'simpay_subscription_canceled'        => 'sync_cancel_state',
 		);
 	}
 
@@ -118,7 +126,75 @@ class SubscriptionObserver implements SubscriberInterface {
 			return;
 		}
 
-		$this->upsert( $subscription );
+		$this->upsert( $subscription, null, $event );
+	}
+
+	/**
+	 * Updates only the paused state of an existing subscription record.
+	 *
+	 * Runs right after payment collection is paused or resumed through WP
+	 * Simple Pay. The Subscription returned by that update has no expanded
+	 * Customer, so nothing else is written: a full sync would blank the email.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 * @return void
+	 */
+	public function sync_pause_state( $subscription ) {
+		if ( ! is_object( $subscription ) || ! isset( $subscription->id ) ) {
+			return;
+		}
+
+		$existing = $this->subscriptions->get_by_object_id( $subscription->id );
+
+		if ( ! $existing instanceof Subscription ) {
+			return;
+		}
+
+		$this->subscriptions->update(
+			$existing->id,
+			$this->get_pause_data( $subscription, null, $existing )
+		);
+	}
+
+	/**
+	 * Updates only the cancellation state of an existing subscription record.
+	 *
+	 * Runs right after a subscription is canceled, or set to cancel at the end
+	 * of its billing period, through WP Simple Pay. Like `sync_pause_state()`
+	 * it writes only these columns, because the Subscription returned by the
+	 * cancel request has no expanded Customer.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 * @return void
+	 */
+	public function sync_cancel_state( $subscription ) {
+		if ( ! is_object( $subscription ) || ! isset( $subscription->id ) ) {
+			return;
+		}
+
+		$existing = $this->subscriptions->get_by_object_id( $subscription->id );
+
+		if ( ! $existing instanceof Subscription ) {
+			return;
+		}
+
+		$data = array(
+			'cancel_at_period_end' => ! empty( $subscription->cancel_at_period_end ),
+		);
+
+		if ( isset( $subscription->status ) && is_string( $subscription->status ) ) {
+			$data['status'] = $subscription->status;
+		}
+
+		if ( ! empty( $subscription->canceled_at ) ) {
+			$data['canceled_at'] = $this->to_datetime( $subscription->canceled_at );
+		}
+
+		$this->subscriptions->update( $existing->id, $data );
 	}
 
 	/**
@@ -144,15 +220,25 @@ class SubscriptionObserver implements SubscriberInterface {
 	 *
 	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
 	 * @param int|null                              $form_id Payment form ID, when known from the request.
+	 * @param \SimplePay\Vendor\Stripe\Event|null   $event Webhook event the Subscription came from, if any.
 	 * @return void
 	 */
-	private function upsert( $subscription, $form_id = null ) {
+	private function upsert( $subscription, $form_id = null, $event = null ) {
 		if ( ! isset( $subscription->id ) ) {
 			return;
 		}
 
 		$data     = $this->map_subscription( $subscription, $form_id );
 		$existing = $this->subscriptions->get_by_object_id( $subscription->id );
+
+		$data = array_merge(
+			$data,
+			$this->get_pause_data(
+				$subscription,
+				$event,
+				$existing instanceof Subscription ? $existing : null
+			)
+		);
 
 		if ( $existing instanceof Subscription ) {
 			// The originating form is only known at creation time; don't let a
@@ -227,6 +313,86 @@ class SubscriptionObserver implements SubscriberInterface {
 			),
 			'application_fee'      => $this->application_fee->has_application_fee(),
 		);
+	}
+
+	/**
+	 * Returns the paused-state column data for a Stripe Subscription.
+	 *
+	 * Stripe's `pause_collection` does not say when the pause started, so the
+	 * time is taken from the best source available, in this order:
+	 *
+	 * 1. The webhook event that reports the change to `pause_collection`.
+	 *    Its `created` time is when the pause happened, wherever it was made.
+	 * 2. The time already stored on the record.
+	 * 3. The `simpay_paused_at` metadata written when pausing through WP
+	 *    Simple Pay.
+	 *
+	 * A subscription paused in the Stripe Dashboard and first seen by a later,
+	 * unrelated sync has none of these. It is still flagged as paused, with no
+	 * time.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription          $subscription Stripe Subscription.
+	 * @param \SimplePay\Vendor\Stripe\Event|null            $event Webhook event the Subscription came from, if any.
+	 * @param \SimplePay\Core\Subscription\Subscription|null $existing Existing record, if any.
+	 * @return array{collection_paused: bool, paused_at: string|null}
+	 */
+	private function get_pause_data( $subscription, $event = null, $existing = null ) {
+		if ( ! SubscriptionStatus::is_collection_paused( $subscription ) ) {
+			return array(
+				'collection_paused' => false,
+				'paused_at'         => null,
+			);
+		}
+
+		$paused_at = null;
+
+		if ( $this->event_started_pause( $event ) && isset( $event->created ) ) {
+			$paused_at = (int) $event->created;
+		} elseif ( null !== $existing && ! empty( $existing->collection_paused ) && ! empty( $existing->paused_at ) ) {
+			$paused_at = (int) $existing->paused_at;
+		} else {
+			$paused_at = SubscriptionStatus::get_paused_at_from_metadata( $subscription );
+		}
+
+		return array(
+			'collection_paused' => true,
+			'paused_at'         => $this->to_datetime( $paused_at ),
+		);
+	}
+
+	/**
+	 * Determines if a webhook event reports payment collection going from not
+	 * paused to paused.
+	 *
+	 * Stripe lists a changed field in `previous_attributes` with its old
+	 * value. A pause that just started has `pause_collection` there with a
+	 * null value. `isset()` is false for null, so the keys are read instead.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Event|null $event Webhook event, if any.
+	 * @return bool
+	 */
+	private function event_started_pause( $event ) {
+		if ( ! is_object( $event ) || ! isset( $event->data->previous_attributes ) ) {
+			return false;
+		}
+
+		$previous = $event->data->previous_attributes;
+
+		if ( $previous instanceof StripeObject ) {
+			$previous = $previous->toArray();
+		} elseif ( is_object( $previous ) ) {
+			$previous = get_object_vars( $previous );
+		}
+
+		if ( ! is_array( $previous ) || ! array_key_exists( 'pause_collection', $previous ) ) {
+			return false;
+		}
+
+		return null === $previous['pause_collection'];
 	}
 
 	/**

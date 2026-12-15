@@ -12,7 +12,9 @@
 namespace SimplePay\Core\AdminPage;
 
 use SimplePay\Core\Admin\ListTable\SubscriptionsListTable;
+use SimplePay\Core\RestApi\Internal\Subscription\ManageSubscriptionRoute;
 use SimplePay\Core\Subscription\Subscription;
+use SimplePay\Core\Subscription\SubscriptionStatus;
 use SimplePay\Core\Utils\AccountScope;
 
 /**
@@ -83,6 +85,8 @@ class SubscriptionsPage extends AbstractAdminPage implements AdminSecondaryPageI
 			array(),
 			SIMPLE_PAY_VERSION
 		);
+
+		$this->enqueue_pause_actions();
 
 		// Detail view.
 		if ( ! empty( $_GET['subscription_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -160,5 +164,165 @@ class SubscriptionsPage extends AbstractAdminPage implements AdminSecondaryPageI
 
 		// @todo use a ViewLoader
 		include SIMPLE_PAY_DIR . '/views/admin-page-subscription-detail.php';
+	}
+
+	/**
+	 * Enqueues the script behind the Pause and Resume actions, on both the
+	 * list and the detail view, and the Cancel action on the detail view.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @return void
+	 */
+	private function enqueue_pause_actions() {
+		wp_enqueue_script(
+			'simpay-admin-subscriptions',
+			SIMPLE_PAY_INC_URL . 'core/assets/js/simpay-admin-subscriptions.js',
+			array( 'wp-api-fetch' ),
+			SIMPLE_PAY_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'simpay-admin-subscriptions',
+			'simpayAdminSubscriptions',
+			array(
+				'paths' => array(
+					'pause'  => '/wpsp/__internal__/subscription/pause',
+					'resume' => '/wpsp/__internal__/subscription/resume',
+					'cancel' => '/wpsp/__internal__/subscription/cancel',
+				),
+				'i18n'  => array(
+					'confirmCancel' => 'immediately' === ManageSubscriptionRoute::get_cancel_schedule()
+						? __(
+							'Cancel this subscription now? It ends right away and cannot be resumed.',
+							'stripe'
+						)
+						: __(
+							'Cancel this subscription at the end of the current billing period? The customer will not be charged again.',
+							'stripe'
+						),
+					'confirmPause'  => __(
+						'Pause payment collection for this subscription? The customer will not be charged until it is resumed.',
+						'stripe'
+					),
+					'confirmResume' => __(
+						'Resume payment collection for this subscription? The customer will be charged again at the next renewal.',
+						'stripe'
+					),
+					'working'       => __( 'Please wait…', 'stripe' ),
+					'error'         => __(
+						'Unable to update the subscription. Please try again.',
+						'stripe'
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Returns the upgrade modal attributes for the Pause and Resume actions.
+	 *
+	 * Pausing and resuming payment collection needs the Plus plan or higher.
+	 * Without it (Lite, or a Personal license) the buttons stay visible and
+	 * open the upgrade modal instead of calling Stripe.
+	 *
+	 * @since {next}
+	 *
+	 * @return string Escaped attributes, or an empty string when pausing is
+	 *                available.
+	 */
+	public static function get_pause_upsell_attributes() {
+		if ( SubscriptionStatus::is_pause_available() ) {
+			return '';
+		}
+
+		$is_lite = simpay_get_license()->is_lite();
+
+		$attributes = array(
+			'data-available'             => 'no',
+			'data-upgrade-title'         => __( 'Unlock Subscription Pausing', 'stripe' ),
+			'data-upgrade-description'   => $is_lite
+				? __(
+					'Pause payment collection for a subscription and resume it later with <strong>WP Simple Pay Pro</strong>.',
+					'stripe'
+				)
+				: sprintf(
+					/* translators: %s License level required, wrapped in <strong> tags. */
+					__(
+						'Pause payment collection for a subscription and resume it later on the %s plan and higher.',
+						'stripe'
+					),
+					'<strong>' . __( 'Plus', 'stripe' ) . '</strong>'
+				),
+			'data-upgrade-url'           => simpay_pro_upgrade_url(
+				'subscriptions',
+				'Pause subscriptions'
+			),
+			'data-upgrade-purchased-url' => simpay_docs_link(
+				'Pause subscriptions (already purchased)',
+				$is_lite
+					? 'upgrading-wp-simple-pay-lite-to-pro'
+					: 'activate-wp-simple-pay-pro-license',
+				'subscriptions',
+				true
+			),
+		);
+
+		$html = array();
+
+		foreach ( $attributes as $name => $value ) {
+			$html[] = sprintf(
+				'%s="%s"',
+				$name,
+				in_array( $name, array( 'data-upgrade-url', 'data-upgrade-purchased-url' ), true )
+					? esc_url( $value )
+					: esc_attr( $value )
+			);
+		}
+
+		return implode( ' ', $html );
+	}
+
+	/**
+	 * Returns the notice to show after a subscription was paused, resumed or
+	 * canceled.
+	 *
+	 * The script reloads the page with a `sub_notice` query variable once the
+	 * request succeeds.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @return string Notice text, or an empty string when there is none.
+	 */
+	public static function get_pause_notice() {
+		$notice = isset( $_GET['sub_notice'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag.
+			? sanitize_key( wp_unslash( $_GET['sub_notice'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only display flag.
+			: '';
+
+		switch ( $notice ) {
+			case 'paused':
+				return __(
+					'Subscription paused. The customer will not be charged until it is resumed.',
+					'stripe'
+				);
+			case 'resumed':
+				return __(
+					'Subscription resumed. The customer will be charged again at the next renewal.',
+					'stripe'
+				);
+			case 'canceled':
+				return __(
+					'Subscription canceled.',
+					'stripe'
+				);
+			case 'cancel_scheduled':
+				return __(
+					'Subscription set to cancel at the end of the current billing period. The customer will not be charged again.',
+					'stripe'
+				);
+			default:
+				return '';
+		}
 	}
 }

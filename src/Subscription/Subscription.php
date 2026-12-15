@@ -149,6 +149,22 @@ class Subscription extends AbstractModel {
 	public $trial_end;
 
 	/**
+	 * Whether payment collection is paused (Stripe's `pause_collection`).
+	 *
+	 * @since 4.17.8
+	 * @var null|bool
+	 */
+	public $collection_paused;
+
+	/**
+	 * Timestamp of when payment collection was paused, if known.
+	 *
+	 * @since 4.17.8
+	 * @var int|null
+	 */
+	public $paused_at;
+
+	/**
 	 * Whether the subscription was created with an application fee.
 	 *
 	 * @since 4.17.4
@@ -221,12 +237,16 @@ class Subscription extends AbstractModel {
 			$this->cancel_at_period_end = (bool) $this->cancel_at_period_end;
 		}
 
+		if ( isset( $this->collection_paused ) ) {
+			$this->collection_paused = (bool) $this->collection_paused;
+		}
+
 		if ( isset( $this->application_fee ) ) {
 			$this->application_fee = (bool) $this->application_fee;
 		}
 
 		// Convert datetime columns to timestamps for display.
-		foreach ( array( 'current_period_end', 'canceled_at', 'trial_end', 'date_created', 'date_modified' ) as $field ) {
+		foreach ( array( 'current_period_end', 'canceled_at', 'trial_end', 'paused_at', 'date_created', 'date_modified' ) as $field ) {
 			/** @var string|int|null $value */
 			$value = isset( $this->{$field} ) ? $this->{$field} : null;
 

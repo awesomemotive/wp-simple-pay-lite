@@ -2,36 +2,37 @@
 # This file is distributed under the same license as the WP Simple Pay Lite plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Simple Pay Lite 4.17.7\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-simple-pay-lite\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-17T13:35:03+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-15T14:03:00+00:00\n"
+"Project-Id-Version: WP Simple Pay Lite 4.17.8\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-simple-pay-lite\n"
 "X-Domain: stripe\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: stripe-checkout.php
+#: stripe-checkout.php:3
 msgid "WP Simple Pay Lite"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: stripe-checkout.php
+#: stripe-checkout.php:4
+#: stripe-checkout.php:7
 msgid "https://wpsimplepay.com"
 msgstr ""
 
 #. Description of the plugin
-#: stripe-checkout.php
+#: stripe-checkout.php:5
 msgid "Add high conversion Stripe payment and subscription forms to your WordPress site in minutes."
 msgstr ""
 
 #. Author of the plugin
-#: stripe-checkout.php
+#: stripe-checkout.php:6
 #: src/Admin/SiteHealth/SiteHealthMenuItem.php:131
 #: src/AdminBar/AdminBarSubscriber.php:124
 #: src/Integration/Divi/ExtensionSubscriber.php:344
@@ -51,12 +52,12 @@ msgid "Pay %s"
 msgstr ""
 
 #: includes/core/admin/class-assets.php:190
-#: includes/core/functions/shared.php:596
+#: includes/core/functions/shared.php:602
 msgid "Insert Media"
 msgstr ""
 
 #: includes/core/admin/class-assets.php:194
-#: includes/core/functions/shared.php:597
+#: includes/core/functions/shared.php:603
 msgid "Use Image"
 msgstr ""
 
@@ -90,7 +91,7 @@ msgstr ""
 
 #: includes/core/admin/class-assets.php:218
 #: src/AdminPage/AboutUsPage.php:449
-#: src/Subscription/SubscriptionStatus.php:60
+#: src/Subscription/SubscriptionStatus.php:103
 msgid "Active"
 msgstr ""
 
@@ -127,19 +128,19 @@ msgstr ""
 
 #. translators: %s: Minimum payment amount.
 #: includes/core/admin/class-assets.php:255
-#: includes/core/forms/class-price-option.php:668
-#: includes/core/functions/shared.php:558
+#: includes/core/forms/class-price-option.php:690
+#: includes/core/functions/shared.php:564
 #, php-format
 msgid "starting at %s"
 msgstr ""
 
 #. translators: %1$s Recurring amount. %2$s Recurring interval count. %3$s Recurring interval.
 #: includes/core/admin/class-assets.php:258
-#: includes/core/forms/class-price-option.php:620
-#: includes/core/forms/class-price-option.php:757
-#: includes/core/functions/shared.php:561
-#: includes/core/payments/payment-confirmation-template-tags.php:1084
-#: includes/core/payments/payment-confirmation-template-tags.php:1109
+#: includes/core/forms/class-price-option.php:642
+#: includes/core/forms/class-price-option.php:779
+#: includes/core/functions/shared.php:567
+#: includes/core/payments/payment-confirmation-template-tags.php:1079
+#: includes/core/payments/payment-confirmation-template-tags.php:1104
 #, php-format
 msgctxt "recurring interval"
 msgid "%1$s every %2$s %3$s"
@@ -561,32 +562,32 @@ msgstr ""
 msgid "Unable to complete request. Please try again."
 msgstr ""
 
-#: includes/core/forms/class-price-option.php:286
+#: includes/core/forms/class-price-option.php:300
 msgid "Unable to create PriceOption. Invalid form."
 msgstr ""
 
 #. translators: %s Price option label
-#: includes/core/forms/class-price-option.php:555
-#: includes/core/forms/class-price-option.php:693
-#: includes/core/forms/class-price-option.php:791
+#: includes/core/forms/class-price-option.php:577
+#: includes/core/forms/class-price-option.php:715
+#: includes/core/forms/class-price-option.php:813
 #, php-format
 msgid "%s (Sold Out)"
 msgstr ""
 
 #. translators: %1$s Trial length. %2$s Generated price label
-#: includes/core/forms/class-price-option.php:636
+#: includes/core/forms/class-price-option.php:658
 #, php-format
 msgid "%1$s day free trial then %2$s"
 msgstr ""
 
 #. translators: %1$s Generated label. %2$s Setup fee amount.
-#: includes/core/forms/class-price-option.php:656
+#: includes/core/forms/class-price-option.php:678
 #, php-format
 msgid "%1$s with a %2$s one-time fee"
 msgstr ""
 
 #. translators: %1$s Price option amount. %2$s Recurring interval.
-#: includes/core/forms/class-price-option.php:746
+#: includes/core/forms/class-price-option.php:768
 #, php-format
 msgctxt "recurring interval"
 msgid "%1$s/%2$s"
@@ -793,11 +794,11 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:86
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:90
 #: includes/core/post-types/simple-pay/list-table.php:222
-#: src/Admin/ListTable/SubscriptionsListTable.php:433
+#: src/Admin/ListTable/SubscriptionsListTable.php:460
 #: src/Admin/ListTable/TransactionsListTable.php:530
 #: src/Admin/SiteHealth/SiteHealthDebugInformation.php:168
 #: src/AdminBar/AdminBarSubscriber.php:128
-#: views/admin-page-subscription-detail.php:122
+#: views/admin-page-subscription-detail.php:134
 #: views/admin-page-subscriptions.php:29
 #: views/admin-page-transaction-detail.php:147
 #: views/admin-page-transactions.php:29
@@ -805,126 +806,126 @@ msgid "Test Mode"
 msgstr ""
 
 #. translators: %1$s Recurring amount. %2$s Recurring interval count -- not output when 1. %3$s Recurring interval. %4$s Limited discount interval count. %5$s Recurring amount without discount.
-#: includes/core/functions/shared.php:567
-#: includes/core/payments/payment-confirmation-template-tags.php:1145
+#: includes/core/functions/shared.php:573
+#: includes/core/payments/payment-confirmation-template-tags.php:1140
 #, php-format
 msgctxt "recurring interval"
 msgid "%1$s every %2$s %3$s for %4$s months then %5$s"
 msgstr ""
 
 #. translators: %1$s Recurring amount. %2$s Recurring interval count -- not output when 1. %3$s Recurring interval. %4$s Limited discount interval count. %5$s Recurring amount without discount.
-#: includes/core/functions/shared.php:573
-#: includes/core/payments/payment-confirmation-template-tags.php:1130
+#: includes/core/functions/shared.php:579
+#: includes/core/payments/payment-confirmation-template-tags.php:1125
 #, php-format
 msgctxt "recurring interval with automatic tax"
 msgid "%1$s every %2$s %3$s until coupon expires"
 msgstr ""
 
-#: includes/core/functions/shared.php:584
+#: includes/core/functions/shared.php:590
 msgid "Enter address to calculate"
 msgstr ""
 
-#: includes/core/functions/shared.php:588
+#: includes/core/functions/shared.php:594
 msgid "Please enter a valid address"
 msgstr ""
 
-#: includes/core/functions/shared.php:599
+#: includes/core/functions/shared.php:605
 msgid "This payment form could not be loaded. Please refresh the page and try again."
 msgstr ""
 
-#: includes/core/functions/shared.php:604
+#: includes/core/functions/shared.php:610
 msgid "Payment unavailable"
-msgstr ""
-
-#: includes/core/functions/shared.php:656
-msgctxt "recurring interval"
-msgid "day"
-msgstr ""
-
-#: includes/core/functions/shared.php:657
-msgctxt "recurring interval"
-msgid "days"
-msgstr ""
-
-#: includes/core/functions/shared.php:658
-msgctxt "recurring interval adjective"
-msgid "daily"
-msgstr ""
-
-#: includes/core/functions/shared.php:661
-msgctxt "recurring interval"
-msgid "week"
 msgstr ""
 
 #: includes/core/functions/shared.php:662
 msgctxt "recurring interval"
-msgid "weeks"
+msgid "day"
 msgstr ""
 
 #: includes/core/functions/shared.php:663
-msgctxt "recurring interval adjective"
-msgid "weekly"
+msgctxt "recurring interval"
+msgid "days"
 msgstr ""
 
-#: includes/core/functions/shared.php:666
-msgctxt "recurring interval"
-msgid "month"
+#: includes/core/functions/shared.php:664
+msgctxt "recurring interval adjective"
+msgid "daily"
 msgstr ""
 
 #: includes/core/functions/shared.php:667
 msgctxt "recurring interval"
-msgid "months"
+msgid "week"
 msgstr ""
 
 #: includes/core/functions/shared.php:668
-msgctxt "recurring interval adjective"
-msgid "monthly"
+msgctxt "recurring interval"
+msgid "weeks"
 msgstr ""
 
-#: includes/core/functions/shared.php:671
-msgctxt "recurring interval"
-msgid "year"
+#: includes/core/functions/shared.php:669
+msgctxt "recurring interval adjective"
+msgid "weekly"
 msgstr ""
 
 #: includes/core/functions/shared.php:672
 msgctxt "recurring interval"
-msgid "years"
+msgid "month"
 msgstr ""
 
 #: includes/core/functions/shared.php:673
+msgctxt "recurring interval"
+msgid "months"
+msgstr ""
+
+#: includes/core/functions/shared.php:674
+msgctxt "recurring interval adjective"
+msgid "monthly"
+msgstr ""
+
+#: includes/core/functions/shared.php:677
+msgctxt "recurring interval"
+msgid "year"
+msgstr ""
+
+#: includes/core/functions/shared.php:678
+msgctxt "recurring interval"
+msgid "years"
+msgstr ""
+
+#: includes/core/functions/shared.php:679
 msgctxt "recurring interval adjective"
 msgid "yearly"
 msgstr ""
 
-#: includes/core/functions/shared.php:1462
+#: includes/core/functions/shared.php:1468
 msgid "Business Operations"
 msgstr ""
 
-#: includes/core/functions/shared.php:1463
+#: includes/core/functions/shared.php:1469
 msgid "Donations"
 msgstr ""
 
-#: includes/core/functions/shared.php:1464
+#: includes/core/functions/shared.php:1470
 msgid "Fundraising"
 msgstr ""
 
-#: includes/core/functions/shared.php:1465
+#: includes/core/functions/shared.php:1471
 msgid "Products & Services"
 msgstr ""
 
-#: includes/core/functions/shared.php:1466
+#: includes/core/functions/shared.php:1472
 msgid "Registrations"
 msgstr ""
 
-#: includes/core/functions/shared.php:1467
+#: includes/core/functions/shared.php:1473
 msgid "Features / Functionality"
 msgstr ""
 
-#: includes/core/functions/shared.php:1473
+#: includes/core/functions/shared.php:1479
 msgid "Recently Added"
 msgstr ""
 
-#: includes/core/functions/shared.php:2106
+#: includes/core/functions/shared.php:2112
 msgid "Secure payment via Stripe"
 msgstr ""
 
@@ -10475,134 +10476,152 @@ msgid ""
 ""
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:916
+#: includes/core/payments/payment-confirmation-template-tags.php:911
 #: includes/core/post-types/simple-pay/edit-form-payment-options/class-price-fields.php:631
 #: includes/core/post-types/simple-pay/edit-form-payment-options/class-price-fields.php:634
 #: views/admin-page-transaction-detail.php:223
 msgid "Subscription"
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:918
+#: includes/core/payments/payment-confirmation-template-tags.php:913
 #: includes/core/post-types/simple-pay/edit-form-payment-options/class-price-fields.php:624
 #: includes/core/post-types/simple-pay/edit-form-payment-options/class-price-fields.php:627
 msgid "One time"
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1008
+#: includes/core/payments/payment-confirmation-template-tags.php:1003
 msgctxt "subscription status"
 msgid "Cancelled"
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1313
+#: includes/core/payments/payment-confirmation-template-tags.php:1304
 msgid "The form's title."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1317
+#: includes/core/payments/payment-confirmation-template-tags.php:1308
 msgid "The form's description."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1321
+#: includes/core/payments/payment-confirmation-template-tags.php:1312
 msgid "The total price of the payment."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1325
+#: includes/core/payments/payment-confirmation-template-tags.php:1316
 msgid "The value of the Name form field."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1329
+#: includes/core/payments/payment-confirmation-template-tags.php:1320
 msgid "The charge date returned from Stripe."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1333
+#: includes/core/payments/payment-confirmation-template-tags.php:1324
 msgid "The unique charge ID returned from Stripe."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1337
+#: includes/core/payments/payment-confirmation-template-tags.php:1328
 msgid "The recurring amount to be charged each period of the subscription plan."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1341
+#: includes/core/payments/payment-confirmation-template-tags.php:1332
 msgid "The date the next invoice is due."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1347
+#: includes/core/payments/payment-confirmation-template-tags.php:1338
 msgid "The cumulative cost of selected items."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1353
+#: includes/core/payments/payment-confirmation-template-tags.php:1344
 msgid "The type of payment (one-time or recurring)."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1358
+#: includes/core/payments/payment-confirmation-template-tags.php:1349
 msgid "The brand of the card used. Visa, Amex, etc."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1363
+#: includes/core/payments/payment-confirmation-template-tags.php:1354
 msgid "The last four digits of the card used."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1368
+#: includes/core/payments/payment-confirmation-template-tags.php:1359
 msgid "The calculated tax amount based on the total and the tax percent setting."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1373
+#: includes/core/payments/payment-confirmation-template-tags.php:1364
 msgid "The calculated fee recovery amount based on the total and the fee recovery percent setting."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1378
+#: includes/core/payments/payment-confirmation-template-tags.php:1369
 msgid "The receipt breakdown of the payment including items, adjustments, and totals."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1383
+#: includes/core/payments/payment-confirmation-template-tags.php:1374
 msgid "The amount of the coupon applied to the payment."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1388
+#: includes/core/payments/payment-confirmation-template-tags.php:1379
 msgid "The two-letter ISO country code from the payment method's billing address (e.g. US, GB, CA)."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1393
+#: includes/core/payments/payment-confirmation-template-tags.php:1384
 msgid "The postal/ZIP code from the payment method's billing address."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation-template-tags.php:1421
+#: includes/core/payments/payment-confirmation-template-tags.php:1389
+msgid "URL to the payment's Stripe-hosted receipt."
+msgstr ""
+
+#: includes/core/payments/payment-confirmation-template-tags.php:1394
+msgid "URL to the Stripe-hosted invoice page (subscriptions and invoiced payments)."
+msgstr ""
+
+#: includes/core/payments/payment-confirmation-template-tags.php:1399
+msgid "URL to download the invoice PDF (subscriptions and invoiced payments)."
+msgstr ""
+
+#: includes/core/payments/payment-confirmation-template-tags.php:1427
 msgid "Available smart tags:"
 msgstr ""
 
+#. translators: %1$s Stripe object ID. %2$s Error message.
+#: includes/core/payments/payment-confirmation.php:139
+#, php-format
+msgid "Unable to mark the payment receipt for \"%1$s\" as viewed, so the simpay_payment_receipt_viewed action did not run. It will be retried on the next view: %2$s"
+msgstr ""
+
 #. translators: %s: Total amount
-#: includes/core/payments/payment-confirmation.php:297
+#: includes/core/payments/payment-confirmation.php:347
 #, php-format
 msgid "Thank you. Your payment of %s has been received. Please check your email for additional information."
 msgstr ""
 
 #. translators: %s: Total amount
-#: includes/core/payments/payment-confirmation.php:303
+#: includes/core/payments/payment-confirmation.php:353
 #, php-format
 msgid "Thank you. Your payment of %s has been received."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation.php:369
+#: includes/core/payments/payment-confirmation.php:419
 msgid "Unable to locate payment record."
 msgstr ""
 
 #. translators: %1$s: Total amount, %2$s: Recurring amount, %3$s: Next invoice date
-#: includes/core/payments/payment-confirmation.php:396
+#: includes/core/payments/payment-confirmation.php:450
 #, php-format
 msgid "Thank you. Your payment of %1$s has been received and your subscription has been activated. You will be charged %2$s from %3$s. Please check your email for additional information."
 msgstr ""
 
 #. translators: %1$s: Total amount, %2$s: Recurring amount, %3$s: Next invoice date
-#: includes/core/payments/payment-confirmation.php:404
+#: includes/core/payments/payment-confirmation.php:458
 #, php-format
 msgid "Thank you. Your payment of %1$s has been received and your subscription has been activated. You will be charged %2$s from %3$s."
 msgstr ""
 
-#: includes/core/post-types/simple-pay/actions.php:967
+#: includes/core/post-types/simple-pay/actions.php:1001
 msgid "Sorry, you are not allowed to duplicate this payment form."
 msgstr ""
 
 #. translators: %s Payment form name.
-#: includes/core/post-types/simple-pay/actions.php:1048
+#: includes/core/post-types/simple-pay/actions.php:1082
 #, php-format
 msgid "%s - Duplicate"
 msgstr ""
@@ -10863,7 +10882,7 @@ msgid "Radio Select"
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-custom-fields.php:180
-#: src/Admin/ListTable/SubscriptionsListTable.php:89
+#: src/Admin/ListTable/SubscriptionsListTable.php:92
 #: src/Admin/ListTable/TransactionsListTable.php:126
 msgid "Date"
 msgstr ""
@@ -10966,7 +10985,7 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:87
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:91
 #: includes/core/post-types/simple-pay/list-table.php:218
-#: src/Admin/ListTable/SubscriptionsListTable.php:430
+#: src/Admin/ListTable/SubscriptionsListTable.php:457
 #: src/Admin/ListTable/TransactionsListTable.php:527
 #: src/Admin/SiteHealth/SiteHealthDebugInformation.php:169
 msgid "Live Mode"
@@ -11065,7 +11084,7 @@ msgid "Popular"
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:542
-#: src/Admin/ListTable/SubscriptionsListTable.php:206
+#: src/Admin/ListTable/SubscriptionsListTable.php:209
 #: src/Admin/ListTable/TransactionsListTable.php:277
 msgid "All"
 msgstr ""
@@ -11215,9 +11234,9 @@ msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options/price-option/trait-amount.php:38
 #: src/Admin/FormBuilder/FormStyle/AdminUI.php:364
-#: src/Admin/ListTable/SubscriptionsListTable.php:92
+#: src/Admin/ListTable/SubscriptionsListTable.php:95
 #: src/Admin/ListTable/TransactionsListTable.php:129
-#: views/admin-page-subscription-detail.php:141
+#: views/admin-page-subscription-detail.php:165
 #: views/smart-tag-receipt.php:45
 msgid "Amount"
 msgstr ""
@@ -11369,7 +11388,7 @@ msgid "Changes do not affect existing Subscriptions."
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options/price-option/trait-recurring.php:505
-msgid "Webooks are required."
+msgid "Webhooks are required."
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options/price-option/trait-recurring.php:513
@@ -11697,7 +11716,7 @@ msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form.php:165
 #: src/Integration/Elementor/PaymentFormControl.php:48
-#: views/admin-page-subscription-detail.php:265
+#: views/admin-page-subscription-detail.php:330
 #: views/admin-page-transaction-detail.php:445
 #: views/email-internal-summary-report.php:110
 #: includes/core/assets/js/dist/simpay-block-button.js:1
@@ -12368,7 +12387,7 @@ msgstr ""
 msgid "Parameter <code>%s</code> is required when registering a setting."
 msgstr ""
 
-#: includes/core/settings/class-setting.php:185
+#: includes/core/settings/class-setting.php:191
 msgid "Output must be callable or overriden in a subclass."
 msgstr ""
 
@@ -13092,9 +13111,9 @@ msgid "Form Background"
 msgstr ""
 
 #: src/Admin/FormBuilder/FormStyle/AdminUI.php:420
-#: src/Admin/ListTable/SubscriptionsListTable.php:91
+#: src/Admin/ListTable/SubscriptionsListTable.php:94
 #: src/Admin/ListTable/TransactionsListTable.php:128
-#: views/admin-page-subscription-detail.php:261
+#: views/admin-page-subscription-detail.php:326
 #: views/admin-page-transaction-detail.php:441
 msgid "Form"
 msgstr ""
@@ -13480,33 +13499,33 @@ msgstr ""
 msgid "All Templates"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:88
+#: src/Admin/ListTable/SubscriptionsListTable.php:91
 #: src/Admin/ListTable/TransactionsListTable.php:125
 msgid "ID"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:90
+#: src/Admin/ListTable/SubscriptionsListTable.php:93
 #: src/Admin/ListTable/TransactionsListTable.php:127
-#: views/admin-page-subscription-detail.php:230
+#: views/admin-page-subscription-detail.php:295
 #: views/admin-page-transaction-detail.php:394
 msgid "Customer"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:93
+#: src/Admin/ListTable/SubscriptionsListTable.php:96
 #: src/Admin/ListTable/TransactionsListTable.php:130
-#: views/admin-page-subscription-detail.php:208
+#: views/admin-page-subscription-detail.php:232
 #: views/admin-page-transaction-detail.php:372
 msgid "Status"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:94
-#: views/admin-page-subscription-detail.php:41
+#: src/Admin/ListTable/SubscriptionsListTable.php:97
+#: views/admin-page-subscription-detail.php:53
 msgid "Next Renewal"
 msgstr ""
 
 #. translators: %d Payment form ID.
-#: src/Admin/ListTable/SubscriptionsListTable.php:359
-#: src/Admin/ListTable/SubscriptionsListTable.php:401
+#: src/Admin/ListTable/SubscriptionsListTable.php:386
+#: src/Admin/ListTable/SubscriptionsListTable.php:428
 #: src/Admin/ListTable/TransactionsListTable.php:450
 #: src/Admin/ListTable/TransactionsListTable.php:497
 #, php-format
@@ -13514,87 +13533,107 @@ msgid "Payment Form #%d"
 msgstr ""
 
 #. translators: %1$s Payment form name. %2$d Payment form ID.
-#: src/Admin/ListTable/SubscriptionsListTable.php:370
+#: src/Admin/ListTable/SubscriptionsListTable.php:397
 #: src/Admin/ListTable/TransactionsListTable.php:464
 #, php-format
 msgid "%1$s (#%2$d)"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:426
+#: src/Admin/ListTable/SubscriptionsListTable.php:453
 #: src/Admin/ListTable/TransactionsListTable.php:523
 msgid "Filter by payment mode"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:439
+#: src/Admin/ListTable/SubscriptionsListTable.php:466
 #: src/Admin/ListTable/TransactionsListTable.php:536
 msgid "Filter by payment form"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:442
+#: src/Admin/ListTable/SubscriptionsListTable.php:469
 #: src/Admin/ListTable/TransactionsListTable.php:539
 #: src/AdminBar/AdminBarSubscriber.php:167
 msgid "All Forms"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:453
+#: src/Admin/ListTable/SubscriptionsListTable.php:480
 #: src/Admin/ListTable/TransactionsListTable.php:550
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:593
+#: src/Admin/ListTable/SubscriptionsListTable.php:620
 #: src/Admin/ListTable/TransactionsListTable.php:743
 msgid "View"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:725
-#: views/admin-page-subscription-detail.php:84
+#: src/Admin/ListTable/SubscriptionsListTable.php:667
+msgid "Resume"
+msgstr ""
+
+#. translators: %d Subscription record ID.
+#: src/Admin/ListTable/SubscriptionsListTable.php:670
+#, php-format
+msgid "Resume subscription #%d"
+msgstr ""
+
+#: src/Admin/ListTable/SubscriptionsListTable.php:674
+msgid "Pause"
+msgstr ""
+
+#. translators: %d Subscription record ID.
+#: src/Admin/ListTable/SubscriptionsListTable.php:677
+#, php-format
+msgid "Pause subscription #%d"
+msgstr ""
+
+#: src/Admin/ListTable/SubscriptionsListTable.php:808
+#: views/admin-page-subscription-detail.php:96
 msgid "day"
 msgid_plural "days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:726
-#: views/admin-page-subscription-detail.php:85
+#: src/Admin/ListTable/SubscriptionsListTable.php:809
+#: views/admin-page-subscription-detail.php:97
 msgid "week"
 msgid_plural "weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:727
-#: views/admin-page-subscription-detail.php:86
+#: src/Admin/ListTable/SubscriptionsListTable.php:810
+#: views/admin-page-subscription-detail.php:98
 msgid "month"
 msgid_plural "months"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:728
-#: views/admin-page-subscription-detail.php:87
+#: src/Admin/ListTable/SubscriptionsListTable.php:811
+#: views/admin-page-subscription-detail.php:99
 msgid "year"
 msgid_plural "years"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s Billing interval, e.g. "month".
-#: src/Admin/ListTable/SubscriptionsListTable.php:735
-#: views/admin-page-subscription-detail.php:96
+#: src/Admin/ListTable/SubscriptionsListTable.php:818
+#: views/admin-page-subscription-detail.php:108
 #, php-format
 msgid "/ %s"
 msgstr ""
 
 #. translators: %1$d Interval count. %2$s Billing interval, e.g. "months".
-#: src/Admin/ListTable/SubscriptionsListTable.php:740
-#: views/admin-page-subscription-detail.php:99
+#: src/Admin/ListTable/SubscriptionsListTable.php:823
+#: views/admin-page-subscription-detail.php:111
 #, php-format
 msgid "/ %1$d %2$s"
 msgstr ""
 
 #. translators: %s Date the subscription ends.
-#: src/Admin/ListTable/SubscriptionsListTable.php:810
+#: src/Admin/ListTable/SubscriptionsListTable.php:899
 #, php-format
 msgid "Ends %s"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:827
+#: src/Admin/ListTable/SubscriptionsListTable.php:916
 msgid "No subscriptions found."
 msgstr ""
 
@@ -13622,7 +13661,7 @@ msgstr ""
 #: src/Admin/ListTable/TransactionsListTable.php:922
 #: src/RestApi/Internal/Report/LatestPaymentsReport.php:202
 #: src/RestApi/Internal/Report/PaymentInfoReport.php:358
-#: src/Subscription/SubscriptionStatus.php:64
+#: src/Subscription/SubscriptionStatus.php:107
 #: views/admin-page-transaction-detail.php:79
 #: views/admin-page-transaction-detail.php:80
 #: views/admin-page-transaction-detail.php:81
@@ -13659,8 +13698,8 @@ msgstr ""
 
 #: src/Admin/ListTable/TransactionsListTable.php:285
 #: src/Admin/ListTable/TransactionsListTable.php:919
-#: src/Subscription/SubscriptionStatus.php:63
-#: views/admin-page-subscription-detail.php:164
+#: src/Subscription/SubscriptionStatus.php:106
+#: views/admin-page-subscription-detail.php:188
 #: views/admin-page-transaction-detail.php:78
 msgid "Canceled"
 msgstr ""
@@ -13669,13 +13708,11 @@ msgstr ""
 msgid "No transactions found."
 msgstr ""
 
-#. translators: %1$s Payment form name. %2$s Opening anchor tag, do not translate. %3$s Closing anchor tag, do not translate.
 #: src/Admin/ListTable/TransactionsListTable.php:991
 #, php-format
 msgid "%1$s runs in Live Mode. %2$sView its live transactions%3$s."
 msgstr ""
 
-#. translators: %1$s Payment form name. %2$s Opening anchor tag, do not translate. %3$s Closing anchor tag, do not translate.
 #: src/Admin/ListTable/TransactionsListTable.php:993
 #, php-format
 msgid "%1$s runs in Test Mode. %2$sView its test transactions%3$s."
@@ -14047,14 +14084,72 @@ msgstr ""
 msgid "Notifications <span class=\"simpay-admin-menu-notification-indicator\"></span>"
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:43
-#: src/AdminPage/SubscriptionsPage.php:50
+#: src/AdminPage/SubscriptionsPage.php:45
+#: src/AdminPage/SubscriptionsPage.php:52
 #: views/admin-page-subscriptions.php:21
 msgid "Subscriptions"
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:147
+#: src/AdminPage/SubscriptionsPage.php:151
 msgid "Subscription not found."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:197
+msgid "Cancel this subscription now? It ends right away and cannot be resumed."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:201
+msgid "Cancel this subscription at the end of the current billing period? The customer will not be charged again."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:205
+msgid "Pause payment collection for this subscription? The customer will not be charged until it is resumed."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:209
+msgid "Resume payment collection for this subscription? The customer will be charged again at the next renewal."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:213
+msgid "Please wait…"
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:214
+msgid "Unable to update the subscription. Please try again."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:244
+msgid "Unlock Subscription Pausing"
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:246
+msgid "Pause payment collection for a subscription and resume it later with <strong>WP Simple Pay Pro</strong>."
+msgstr ""
+
+#. translators: %s License level required, wrapped in <strong> tags.
+#: src/AdminPage/SubscriptionsPage.php:252
+#, php-format
+msgid "Pause payment collection for a subscription and resume it later on the %s plan and higher."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:256
+msgid "Plus"
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:305
+msgid "Subscription paused. The customer will not be charged until it is resumed."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:310
+msgid "Subscription resumed. The customer will be charged again at the next renewal."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:315
+msgid "Subscription canceled."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:320
+msgid "Subscription set to cancel at the end of the current billing period. The customer will not be charged again."
 msgstr ""
 
 #: src/AdminPage/SystemReportPage.php:39
@@ -14354,7 +14449,7 @@ msgid "Please activate WP Simple Pay Pro from your WordPress plugins page."
 msgstr ""
 
 #. translators: %1$s Website name. %2$s Opening anchor tag, do not translate. %3$s Closing anchor tag, do not translate.
-#: src/Emails/Email/AbstractEmail.php:278
+#: src/Emails/Email/AbstractEmail.php:361
 #, php-format
 msgid "This email was automatically generated and sent from your website %1$s.<br />Manage %2$semail settings%3$s."
 msgstr ""
@@ -14380,7 +14475,7 @@ msgid "Send an email to the customer upon successful invoice payment."
 msgstr ""
 
 #. translators: %s Site name
-#: src/Emails/Email/InvoiceConfirmationEmail.php:133
+#: src/Emails/Email/InvoiceConfirmationEmail.php:146
 #, php-format
 msgid "Payment Received for %s"
 msgstr ""
@@ -15097,6 +15192,34 @@ msgstr ""
 msgid "The currency to use for the report."
 msgstr ""
 
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:117
+msgid "This subscription has already been canceled."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:132
+msgid "This subscription is already set to cancel at the end of the current billing period."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:155
+msgid "The subscription will be canceled at the end of the current billing period."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:159
+msgid "The subscription has been canceled."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:205
+msgid "Payment mode the Subscription belongs to. Defaults to the current payment mode."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:245
+msgid "No test mode Stripe secret key is set. Connect Stripe in test mode to manage this subscription."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:246
+msgid "No live mode Stripe secret key is set. Connect Stripe in live mode to manage this subscription."
+msgstr ""
+
 #: src/RestApi/Internal/SubscriptionsManagement/SendSubscriptions.php:127
 msgid "Too many requests. Please try again later."
 msgstr ""
@@ -15106,7 +15229,7 @@ msgid "Something went wrong"
 msgstr ""
 
 #. Translators: %s is a placeholder for the customer's email.
-#: src/RestApi/Internal/SubscriptionsManagement/SendSubscriptions.php:337
+#: src/RestApi/Internal/SubscriptionsManagement/SendSubscriptions.php:333
 #, php-format
 msgid "If any past purchases are associated with %s, secure password-free links to manage them have been sent to that inbox."
 msgstr ""
@@ -15228,23 +15351,23 @@ msgstr ""
 msgid "Your Stripe connection could not be completed because the security check expired. Please click \"Connect with Stripe\" again."
 msgstr ""
 
-#: src/Subscription/SubscriptionStatus.php:61
+#: src/Subscription/SubscriptionStatus.php:104
 msgid "Trialing"
 msgstr ""
 
-#: src/Subscription/SubscriptionStatus.php:62
+#: src/Subscription/SubscriptionStatus.php:105
 msgid "Past Due"
 msgstr ""
 
-#: src/Subscription/SubscriptionStatus.php:65
+#: src/Subscription/SubscriptionStatus.php:108
 msgid "Incomplete Expired"
 msgstr ""
 
-#: src/Subscription/SubscriptionStatus.php:66
+#: src/Subscription/SubscriptionStatus.php:109
 msgid "Unpaid"
 msgstr ""
 
-#: src/Subscription/SubscriptionStatus.php:67
+#: src/Subscription/SubscriptionStatus.php:110
 msgid "Paused"
 msgstr ""
 
@@ -15719,58 +15842,78 @@ msgstr ""
 msgid "Have questions about connecting with Stripe? %1$sView the Stripe Connect documentation%2$s"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:40
+#: views/admin-page-subscription-detail.php:52
 msgid "Ends"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:108
+#: views/admin-page-subscription-detail.php:120
 msgid "Back to Subscriptions"
 msgstr ""
 
 #. translators: %d: Subscription ID
-#: views/admin-page-subscription-detail.php:115
+#: views/admin-page-subscription-detail.php:127
 #, php-format
 msgid "Subscription #%d"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:135
+#: views/admin-page-subscription-detail.php:159
 msgid "Subscription Info"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:158
+#: views/admin-page-subscription-detail.php:182
 msgid "Trial Ends"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:176
+#: views/admin-page-subscription-detail.php:200
 #: views/admin-page-transaction-detail.php:216
 msgid "Stripe Details"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:183
+#: views/admin-page-subscription-detail.php:207
 msgid "Subscription ID"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:217
+#: views/admin-page-subscription-detail.php:242
+msgid "Paused Since"
+msgstr ""
+
+#: views/admin-page-subscription-detail.php:245
+msgid "Payment collection is paused. The customer is not charged until it is resumed."
+msgstr ""
+
+#: views/admin-page-subscription-detail.php:261
+msgid "Resume subscription"
+msgstr ""
+
+#: views/admin-page-subscription-detail.php:263
+msgid "Pause subscription"
+msgstr ""
+
+#: views/admin-page-subscription-detail.php:276
+msgid "Cancel subscription"
+msgstr ""
+
+#: views/admin-page-subscription-detail.php:282
 #: views/admin-page-transaction-detail.php:381
 msgid "Created"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:221
+#: views/admin-page-subscription-detail.php:286
 #: views/admin-page-transaction-detail.php:385
 msgid "Last Updated"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:234
+#: views/admin-page-subscription-detail.php:299
 #: views/admin-page-transaction-detail.php:402
 msgid "Customer ID"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:245
+#: views/admin-page-subscription-detail.php:310
 #: views/admin-page-transaction-detail.php:413
 msgid "Email"
 msgstr ""
 
-#: views/admin-page-subscriptions.php:51
+#: views/admin-page-subscriptions.php:63
 msgid "Search Subscriptions"
 msgstr ""
 

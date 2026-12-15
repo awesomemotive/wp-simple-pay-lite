@@ -20,6 +20,7 @@ import { useLayoutEffect, useRef } from '@wordpress/element';
  */
 import { CardFooter, CardBody, ContinueButton } from './../../components';
 import { useSettings } from './../../hooks';
+import { getEmailToggleEdits, isEmailEnabled } from './utils.js';
 
 export function Emails( { goPrev, goNext, licenseData } ) {
 	const {
@@ -59,8 +60,6 @@ export function Emails( { goPrev, goNext, licenseData } ) {
 	}
 
 	const {
-		'email_payment-confirmation': emailPaymentConfirmation,
-		'email_payment-notification': emailPaymentNotification,
 		'email_payment-notification_to': emailPaymentNotificationTo,
 		'email_upcoming-invoice': emailUpcomingInvoice,
 		'email_invoice-confirmation': emailInvoiceConfirmation,
@@ -71,6 +70,17 @@ export function Emails( { goPrev, goNext, licenseData } ) {
 			enhanced_subscriptions: hasEnhancedSubscriptions,
 		},
 	} = licenseData;
+
+	const isPaymentConfirmationEnabled = isEmailEnabled(
+		settings,
+		'payment-confirmation',
+		hasSubscriptions
+	);
+	const isPaymentNotificationEnabled = isEmailEnabled(
+		settings,
+		'payment-notification',
+		hasSubscriptions
+	);
 
 	return (
 		<>
@@ -88,13 +98,15 @@ export function Emails( { goPrev, goNext, licenseData } ) {
 						</label>
 						<FormToggle
 							id="email_payment-confirmation"
-							checked={ 'no' !== emailPaymentConfirmation }
+							checked={ isPaymentConfirmationEnabled }
 							onChange={ ( { target } ) =>
-								editSettings( {
-									'email_payment-confirmation': target.checked
-										? 'yes'
-										: 'no',
-								} )
+								editSettings(
+									getEmailToggleEdits(
+										'payment-confirmation',
+										target.checked,
+										hasSubscriptions
+									)
+								)
 							}
 						/>
 					</li>
@@ -113,18 +125,20 @@ export function Emails( { goPrev, goNext, licenseData } ) {
 						</label>
 						<FormToggle
 							id="email_payment-notification"
-							checked={ 'no' !== emailPaymentNotification }
+							checked={ isPaymentNotificationEnabled }
 							onChange={ ( { target } ) =>
-								editSettings( {
-									'email_payment-notification': target.checked
-										? 'yes'
-										: 'no',
-								} )
+								editSettings(
+									getEmailToggleEdits(
+										'payment-notification',
+										target.checked,
+										hasSubscriptions
+									)
+								)
 							}
 						/>
 					</li>
 
-					{ 'no' !== emailPaymentNotification && (
+					{ isPaymentNotificationEnabled && (
 						<li className="simpay-setup-wizard-toggle-list__child">
 							<TextControl
 								label={ __( 'Send to:', 'simple-pay' ) }
@@ -152,7 +166,7 @@ export function Emails( { goPrev, goNext, licenseData } ) {
 								</p>
 							</label>
 							<FormToggle
-								id="email_payment-confirmation"
+								id="email_invoice-confirmation"
 								checked={ 'no' !== emailInvoiceConfirmation }
 								onChange={ ( { target } ) =>
 									editSettings( {

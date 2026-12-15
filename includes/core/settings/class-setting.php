@@ -96,8 +96,11 @@ class Setting {
 	/**
 	 * Setting toggles.
 	 *
+	 * Either a single toggle configuration, or a list of them.
+	 *
 	 * @since 4.0.0
-	 * @var array<string, array<string>>
+	 * @since 4.17.8 Accepts a list of toggle configurations.
+	 * @var array<mixed>
 	 */
 	public $toggles = array();
 
@@ -118,10 +121,13 @@ class Setting {
 	 *   @type int           $priority Setting priority.
 	 *   @type callable|null $output Setting output.
 	 *   @type array         $toggles {
-	 *     Setting toggles.
+	 *     Setting toggles. Pass a list of these to toggle different
+	 *     settings for different values.
 	 *
 	 *     @type string $value Value to match against.
 	 *     @type string[] $settings Setting IDs to toggle.
+	 *     @type string $compare Optional. 'IS' (default) shows the settings
+	 *                           when the value matches, 'IS NOT' hides them.
 	 *   }
 	 * }
 	 */
@@ -189,5 +195,4 @@ class Setting {
 
 		echo call_user_func( $this->output, $this ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
-
 }

@@ -3,7 +3,7 @@ Contributors: wpsimplepay, am, benjaminprojas, smub
 Tags: stripe, stripe checkout, stripe payments, credit card payments, stripe gateway
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 4.17.7
+Stable tag: 4.17.8
 Requires PHP: 7.4
 License: GPLv2 or later
 
@@ -325,7 +325,26 @@ No. WP Simple Pay is a standalone Stripe payments plugin and does not integrate 
 
 == Changelog ==
 
-= Stripe Payment Forms 4.17.7 - November 17, 2026 =
+= Stripe Payment Forms 4.17.8 - December 15, 2026 =
+
+* New: Pause and resume subscriptions from the Subscriptions page, and let customers pause instead of canceling.
+* New: Cancel a subscription from its detail page on the Subscriptions page.
+* New: Bizum, TWINT, EPS, Revolut Pay, Satispay, MB WAY, PayNow, PayPay and Pay by Bank payment methods.
+* New: Send the Payment Notification email to different recipients for each price.
+* New: Turn the Payment Receipt and Payment Notification emails on or off separately for one-time payments and subscriptions.
+* New: `{receipt-url}`, `{invoice-url}` and `{invoice-pdf-url}` smart tags link customers to their Stripe receipt and invoice.
+* Update: Payment methods your Stripe account can't use are grouped below the list in the form builder.
+* Fix: Date smart tags now use the site's timezone instead of UTC.
+* Fix: Conversion tracking now records one-time payments again.
+* Fix: The Screen Options gear in the admin header no longer closes as soon as it opens.
+* Fix: The currency symbol box in the form builder matches the amount field's height on WordPress 7.0 and later.
+* Fix: Subscription Management settings now show only the options that apply to the selected management type.
+* Fix: Pro sites no longer see an upgrade notice for Subscription Management settings they already have.
+* Fix: Customers returning from a failed payment that can't be found are redirected without errors.
+* Fix: The weekly usage data check-in no longer fails on sites with no payment forms.
+* Fix: Corrected a typo in the Installment Plan help text.
+
+= Stripe Payment Forms 4.17.7 - November 12, 2026 =
 
 * Fix: The custom amount field shows a decimal keypad on iPhone, and amounts typed with either decimal separator are read correctly.
 * Fix: Choosing a price option no longer makes the page jump toward the submit button.

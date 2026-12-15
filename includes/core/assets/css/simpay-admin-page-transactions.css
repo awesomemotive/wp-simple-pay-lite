@@ -81,9 +81,39 @@
 	color: #991b1b;
 }
 
+/* Paused: orange, apart from the green "Active" and the yellow "Past Due". */
 .simpay-txn-status--paused {
-	background-color: #ccfbf1;
-	color: #115e59;
+	background-color: #ffedd5;
+	color: #9a3412;
+}
+
+/* Subscription detail view: Pause/Resume and Cancel, stacked to the width of the Status card. */
+.simpay-subscription-pause-actions {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.simpay-subscription-pause-actions .button {
+	justify-content: center;
+	text-align: center;
+}
+
+.simpay-subscription-pause-actions .simpay-subscription-cancel-action {
+	color: #b32d2e;
+	border-color: #b32d2e;
+}
+
+.simpay-subscription-pause-actions .simpay-subscription-cancel-action:hover,
+.simpay-subscription-pause-actions .simpay-subscription-cancel-action:focus {
+	color: #fff;
+	background-color: #b32d2e;
+	border-color: #b32d2e;
+}
+
+.simpay-subscription-pause-actions .simpay-subscription-cancel-action:focus {
+	box-shadow: 0 0 0 1px #fff, 0 0 0 3px #b32d2e;
 }
 
 /* Refunded amount (inline, red) */

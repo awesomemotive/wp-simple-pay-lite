@@ -48,6 +48,7 @@ class EmailServiceProvider extends AbstractPluginServiceProvider {
 		return array(
 			'email-subscriber',
 			'email-summary-report-scheduler',
+			'email-notification-toggle-migration',
 		);
 	}
 
@@ -124,6 +125,12 @@ class EmailServiceProvider extends AbstractPluginServiceProvider {
 		$container->add(
 			'email-payment-failure-confirmation',
 			Email\PaymentFailureConfirmationEmail::class
+		);
+
+		// Notification toggle migration.
+		$container->add(
+			'email-notification-toggle-migration',
+			EmailNotificationToggleMigration::class
 		);
 
 		// Summary report scheduler.

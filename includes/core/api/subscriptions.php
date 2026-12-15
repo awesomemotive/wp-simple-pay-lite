@@ -62,7 +62,7 @@ function retrieve( $subscription, $api_request_args = array() ) {
  *
  *   @type string $api_key API Secret Key to use.
  * }
- * @param array        $opts Per-request options, default empty.
+ * @param array $opts Per-request options, default empty.
  * @return object
  */
 function all( $subscriptions = array(), $api_request_args = array(), $opts = array() ) {
@@ -182,6 +182,7 @@ function update( $subscription_id, $subscription_args, $api_request_args = array
  * Cancels a Stripe Subscription.
  *
  * @since 4.6.4
+ * @since 4.17.8 Fires `simpay_subscription_canceled`.
  *
  * @param string $subscription_id Stripe Subscription ID.
  * @param string $schedule When to cancel the Subscription. at_period_end or immediately.
@@ -198,11 +199,9 @@ function cancel( $subscription_id, $schedule = 'immediately', $api_request_args 
 	if ( 'immediately' === $schedule ) {
 		$subscription = retrieve( $subscription_id, $api_request_args );
 		$subscription->cancel();
-
-		return $subscription;
 		// Cancel at the end of billing period.
 	} else {
-		return update(
+		$subscription = update(
 			$subscription_id,
 			array(
 				'cancel_at_period_end' => true,
@@ -210,4 +209,17 @@ function cancel( $subscription_id, $schedule = 'immediately', $api_request_args 
 			$api_request_args
 		);
 	}
+
+	/**
+	 * Fires after a Subscription is canceled, or set to cancel at the end of
+	 * its billing period, through WP Simple Pay.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 * @param string                                $schedule `immediately` or `at_period_end`.
+	 */
+	do_action( 'simpay_subscription_canceled', $subscription, $schedule );
+
+	return $subscription;
 }
