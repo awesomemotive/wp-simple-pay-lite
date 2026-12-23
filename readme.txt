@@ -325,7 +325,7 @@ No. WP Simple Pay is a standalone Stripe payments plugin and does not integrate 
 
 == Changelog ==
 
-= Stripe Payment Forms 4.17.9 - December 22, 2026 =
+= Stripe Payment Forms 4.17.9 - December 23, 2026 =
 
 * New: Boleto, OXXO, Konbini, Multibanco and Bank Transfer payment methods, with payment instructions on the confirmation page.
 * Update: New Email field option to offer Stripe Link sign-up and bank payments through Link.
