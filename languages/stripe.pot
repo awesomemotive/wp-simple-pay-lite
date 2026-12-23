@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T11:33:05+00:00\n"
+"POT-Creation-Date: 2026-12-23T12:48:17+00:00\n"
 "Project-Id-Version: WP Simple Pay Lite 4.17.9\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-simple-pay-lite\n"
 "X-Domain: stripe\n"
@@ -313,10 +313,6 @@ msgstr ""
 #: includes/core/admin/functions/notices.php:194
 #, php-format
 msgid "Many web hosts can give you instructions on how/where to upgrade your version of PHP through their control panel, or may even be able to do it for you. If you need to change hosts, please see %1$sour hosting recommendations%2$s."
-msgstr ""
-
-#: includes/core/api/subscriptions.php:263
-msgid "This Subscription has already been canceled and cannot be paused."
 msgstr ""
 
 #. translators: %1$s Plugin name, do not translate. %2$s Requirement name, do not translate. %3$s Requirement version, do not translate.
@@ -798,7 +794,7 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:86
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:90
 #: includes/core/post-types/simple-pay/list-table.php:222
-#: src/Admin/ListTable/SubscriptionsListTable.php:459
+#: src/Admin/ListTable/SubscriptionsListTable.php:460
 #: src/Admin/ListTable/TransactionsListTable.php:532
 #: src/Admin/SiteHealth/SiteHealthDebugInformation.php:168
 #: src/AdminBar/AdminBarSubscriber.php:128
@@ -10886,7 +10882,7 @@ msgid "Radio Select"
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-custom-fields.php:180
-#: src/Admin/ListTable/SubscriptionsListTable.php:91
+#: src/Admin/ListTable/SubscriptionsListTable.php:92
 #: src/Admin/ListTable/TransactionsListTable.php:128
 msgid "Date"
 msgstr ""
@@ -10989,7 +10985,7 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:87
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:91
 #: includes/core/post-types/simple-pay/list-table.php:218
-#: src/Admin/ListTable/SubscriptionsListTable.php:456
+#: src/Admin/ListTable/SubscriptionsListTable.php:457
 #: src/Admin/ListTable/TransactionsListTable.php:529
 #: src/Admin/SiteHealth/SiteHealthDebugInformation.php:169
 msgid "Live Mode"
@@ -11088,7 +11084,7 @@ msgid "Popular"
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:542
-#: src/Admin/ListTable/SubscriptionsListTable.php:208
+#: src/Admin/ListTable/SubscriptionsListTable.php:209
 #: src/Admin/ListTable/TransactionsListTable.php:279
 msgid "All"
 msgstr ""
@@ -11238,7 +11234,7 @@ msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options/price-option/trait-amount.php:38
 #: src/Admin/FormBuilder/FormStyle/AdminUI.php:364
-#: src/Admin/ListTable/SubscriptionsListTable.php:94
+#: src/Admin/ListTable/SubscriptionsListTable.php:95
 #: src/Admin/ListTable/TransactionsListTable.php:131
 #: views/admin-page-subscription-detail.php:165
 #: views/smart-tag-receipt.php:45
@@ -11720,7 +11716,7 @@ msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form.php:165
 #: src/Integration/Elementor/PaymentFormControl.php:48
-#: views/admin-page-subscription-detail.php:329
+#: views/admin-page-subscription-detail.php:330
 #: views/admin-page-transaction-detail.php:445
 #: views/email-internal-summary-report.php:110
 #: includes/core/assets/js/dist/simpay-block-button.js:1
@@ -13115,9 +13111,9 @@ msgid "Form Background"
 msgstr ""
 
 #: src/Admin/FormBuilder/FormStyle/AdminUI.php:420
-#: src/Admin/ListTable/SubscriptionsListTable.php:93
+#: src/Admin/ListTable/SubscriptionsListTable.php:94
 #: src/Admin/ListTable/TransactionsListTable.php:130
-#: views/admin-page-subscription-detail.php:325
+#: views/admin-page-subscription-detail.php:326
 #: views/admin-page-transaction-detail.php:441
 msgid "Form"
 msgstr ""
@@ -13503,33 +13499,33 @@ msgstr ""
 msgid "All Templates"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:90
+#: src/Admin/ListTable/SubscriptionsListTable.php:91
 #: src/Admin/ListTable/TransactionsListTable.php:127
 msgid "ID"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:92
+#: src/Admin/ListTable/SubscriptionsListTable.php:93
 #: src/Admin/ListTable/TransactionsListTable.php:129
-#: views/admin-page-subscription-detail.php:294
+#: views/admin-page-subscription-detail.php:295
 #: views/admin-page-transaction-detail.php:394
 msgid "Customer"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:95
+#: src/Admin/ListTable/SubscriptionsListTable.php:96
 #: src/Admin/ListTable/TransactionsListTable.php:132
 #: views/admin-page-subscription-detail.php:232
 #: views/admin-page-transaction-detail.php:372
 msgid "Status"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:96
+#: src/Admin/ListTable/SubscriptionsListTable.php:97
 #: views/admin-page-subscription-detail.php:53
 msgid "Next Renewal"
 msgstr ""
 
 #. translators: %d Payment form ID.
-#: src/Admin/ListTable/SubscriptionsListTable.php:385
-#: src/Admin/ListTable/SubscriptionsListTable.php:427
+#: src/Admin/ListTable/SubscriptionsListTable.php:386
+#: src/Admin/ListTable/SubscriptionsListTable.php:428
 #: src/Admin/ListTable/TransactionsListTable.php:452
 #: src/Admin/ListTable/TransactionsListTable.php:499
 #, php-format
@@ -13537,80 +13533,80 @@ msgid "Payment Form #%d"
 msgstr ""
 
 #. translators: %1$s Payment form name. %2$d Payment form ID.
-#: src/Admin/ListTable/SubscriptionsListTable.php:396
+#: src/Admin/ListTable/SubscriptionsListTable.php:397
 #: src/Admin/ListTable/TransactionsListTable.php:466
 #, php-format
 msgid "%1$s (#%2$d)"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:452
+#: src/Admin/ListTable/SubscriptionsListTable.php:453
 #: src/Admin/ListTable/TransactionsListTable.php:525
 msgid "Filter by payment mode"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:465
+#: src/Admin/ListTable/SubscriptionsListTable.php:466
 #: src/Admin/ListTable/TransactionsListTable.php:538
 msgid "Filter by payment form"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:468
+#: src/Admin/ListTable/SubscriptionsListTable.php:469
 #: src/Admin/ListTable/TransactionsListTable.php:541
 #: src/AdminBar/AdminBarSubscriber.php:167
 msgid "All Forms"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:479
+#: src/Admin/ListTable/SubscriptionsListTable.php:480
 #: src/Admin/ListTable/TransactionsListTable.php:552
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:619
+#: src/Admin/ListTable/SubscriptionsListTable.php:620
 #: src/Admin/ListTable/TransactionsListTable.php:745
 msgid "View"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:662
+#: src/Admin/ListTable/SubscriptionsListTable.php:667
 msgid "Resume"
 msgstr ""
 
 #. translators: %d Subscription record ID.
-#: src/Admin/ListTable/SubscriptionsListTable.php:665
+#: src/Admin/ListTable/SubscriptionsListTable.php:670
 #, php-format
 msgid "Resume subscription #%d"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:669
+#: src/Admin/ListTable/SubscriptionsListTable.php:674
 msgid "Pause"
 msgstr ""
 
 #. translators: %d Subscription record ID.
-#: src/Admin/ListTable/SubscriptionsListTable.php:672
+#: src/Admin/ListTable/SubscriptionsListTable.php:677
 #, php-format
 msgid "Pause subscription #%d"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:802
+#: src/Admin/ListTable/SubscriptionsListTable.php:808
 #: views/admin-page-subscription-detail.php:96
 msgid "day"
 msgid_plural "days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:803
+#: src/Admin/ListTable/SubscriptionsListTable.php:809
 #: views/admin-page-subscription-detail.php:97
 msgid "week"
 msgid_plural "weeks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:804
+#: src/Admin/ListTable/SubscriptionsListTable.php:810
 #: views/admin-page-subscription-detail.php:98
 msgid "month"
 msgid_plural "months"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:805
+#: src/Admin/ListTable/SubscriptionsListTable.php:811
 #: views/admin-page-subscription-detail.php:99
 msgid "year"
 msgid_plural "years"
@@ -13618,26 +13614,26 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s Billing interval, e.g. "month".
-#: src/Admin/ListTable/SubscriptionsListTable.php:812
+#: src/Admin/ListTable/SubscriptionsListTable.php:818
 #: views/admin-page-subscription-detail.php:108
 #, php-format
 msgid "/ %s"
 msgstr ""
 
 #. translators: %1$d Interval count. %2$s Billing interval, e.g. "months".
-#: src/Admin/ListTable/SubscriptionsListTable.php:817
+#: src/Admin/ListTable/SubscriptionsListTable.php:823
 #: views/admin-page-subscription-detail.php:111
 #, php-format
 msgid "/ %1$d %2$s"
 msgstr ""
 
 #. translators: %s Date the subscription ends.
-#: src/Admin/ListTable/SubscriptionsListTable.php:893
+#: src/Admin/ListTable/SubscriptionsListTable.php:899
 #, php-format
 msgid "Ends %s"
 msgstr ""
 
-#: src/Admin/ListTable/SubscriptionsListTable.php:910
+#: src/Admin/ListTable/SubscriptionsListTable.php:916
 msgid "No subscriptions found."
 msgstr ""
 
@@ -14088,53 +14084,71 @@ msgstr ""
 msgid "Notifications <span class=\"simpay-admin-menu-notification-indicator\"></span>"
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:44
-#: src/AdminPage/SubscriptionsPage.php:51
+#: src/AdminPage/SubscriptionsPage.php:45
+#: src/AdminPage/SubscriptionsPage.php:52
 #: views/admin-page-subscriptions.php:21
 msgid "Subscriptions"
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:150
+#: src/AdminPage/SubscriptionsPage.php:151
 msgid "Subscription not found."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:196
+#: src/AdminPage/SubscriptionsPage.php:197
 msgid "Cancel this subscription now? It ends right away and cannot be resumed."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:200
+#: src/AdminPage/SubscriptionsPage.php:201
 msgid "Cancel this subscription at the end of the current billing period? The customer will not be charged again."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:204
+#: src/AdminPage/SubscriptionsPage.php:205
 msgid "Pause payment collection for this subscription? The customer will not be charged until it is resumed."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:208
+#: src/AdminPage/SubscriptionsPage.php:209
 msgid "Resume payment collection for this subscription? The customer will be charged again at the next renewal."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:212
+#: src/AdminPage/SubscriptionsPage.php:213
 msgid "Please wait…"
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:213
+#: src/AdminPage/SubscriptionsPage.php:214
 msgid "Unable to update the subscription. Please try again."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:240
+#: src/AdminPage/SubscriptionsPage.php:244
+msgid "Unlock Subscription Pausing"
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:246
+msgid "Pause payment collection for a subscription and resume it later with <strong>WP Simple Pay Pro</strong>."
+msgstr ""
+
+#. translators: %s License level required, wrapped in <strong> tags.
+#: src/AdminPage/SubscriptionsPage.php:252
+#, php-format
+msgid "Pause payment collection for a subscription and resume it later on the %s plan and higher."
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:256
+msgid "Plus"
+msgstr ""
+
+#: src/AdminPage/SubscriptionsPage.php:305
 msgid "Subscription paused. The customer will not be charged until it is resumed."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:245
+#: src/AdminPage/SubscriptionsPage.php:310
 msgid "Subscription resumed. The customer will be charged again at the next renewal."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:250
+#: src/AdminPage/SubscriptionsPage.php:315
 msgid "Subscription canceled."
 msgstr ""
 
-#: src/AdminPage/SubscriptionsPage.php:255
+#: src/AdminPage/SubscriptionsPage.php:320
 msgid "Subscription set to cancel at the end of the current billing period. The customer will not be charged again."
 msgstr ""
 
@@ -15335,55 +15349,31 @@ msgstr ""
 msgid "The currency to use for the report."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:64
-msgid "Payment mode the Subscription belongs to. Defaults to the current payment mode."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:147
-msgid "A canceled subscription cannot be paused."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:159
-msgid "Payment collection for this subscription is already paused."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:182
-msgid "Payment collection for this subscription has been paused. No invoices will be generated until it is resumed."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:221
-msgid "A canceled subscription cannot be resumed."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:233
-msgid "Payment collection for this subscription is not paused."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:252
-msgid "Payment collection for this subscription has been resumed."
-msgstr ""
-
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:296
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:117
 msgid "This subscription has already been canceled."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:311
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:132
 msgid "This subscription is already set to cancel at the end of the current billing period."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:334
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:155
 msgid "The subscription will be canceled at the end of the current billing period."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:338
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:159
 msgid "The subscription has been canceled."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:400
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:205
+msgid "Payment mode the Subscription belongs to. Defaults to the current payment mode."
+msgstr ""
+
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:245
 msgid "No test mode Stripe secret key is set. Connect Stripe in test mode to manage this subscription."
 msgstr ""
 
-#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:401
+#: src/RestApi/Internal/Subscription/ManageSubscriptionRoute.php:246
 msgid "No live mode Stripe secret key is set. Connect Stripe in live mode to manage this subscription."
 msgstr ""
 
@@ -16048,34 +16038,34 @@ msgstr ""
 msgid "Payment collection is paused. The customer is not charged until it is resumed."
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:260
+#: views/admin-page-subscription-detail.php:261
 msgid "Resume subscription"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:262
+#: views/admin-page-subscription-detail.php:263
 msgid "Pause subscription"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:275
+#: views/admin-page-subscription-detail.php:276
 msgid "Cancel subscription"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:281
+#: views/admin-page-subscription-detail.php:282
 #: views/admin-page-transaction-detail.php:381
 msgid "Created"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:285
+#: views/admin-page-subscription-detail.php:286
 #: views/admin-page-transaction-detail.php:385
 msgid "Last Updated"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:298
+#: views/admin-page-subscription-detail.php:299
 #: views/admin-page-transaction-detail.php:402
 msgid "Customer ID"
 msgstr ""
 
-#: views/admin-page-subscription-detail.php:309
+#: views/admin-page-subscription-detail.php:310
 #: views/admin-page-transaction-detail.php:413
 msgid "Email"
 msgstr ""

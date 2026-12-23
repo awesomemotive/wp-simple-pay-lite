@@ -254,6 +254,7 @@ if ( ! empty( $subscription->billing_interval ) ) {
 							data-pause-action="<?php echo esc_attr( $pause_action ); ?>"
 							data-subscription-id="<?php echo esc_attr( (string) $subscription->object_id ); ?>"
 							data-livemode="<?php echo esc_attr( $subscription->livemode ? '1' : '0' ); ?>"
+							<?php echo SimplePay\Core\AdminPage\SubscriptionsPage::get_pause_upsell_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built. ?>
 						>
 							<?php
 							if ( SimplePay\Core\Subscription\SubscriptionStatus::ACTION_RESUME === $pause_action ) {
