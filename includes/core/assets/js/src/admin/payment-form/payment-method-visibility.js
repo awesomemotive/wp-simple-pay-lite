@@ -9,6 +9,7 @@
  * Returns the CSS `display` value for a payment method's row.
  *
  * @since 4.17.8
+ * @since 4.17.9 Shows an enabled payment method under the Popular filter.
  *
  * @param {Object}  paymentMethod               Payment method data.
  * @param {boolean} paymentMethod.recurring     If the payment method supports recurring payments.
@@ -18,11 +19,17 @@
  * @param {boolean} context.multipleLineItems   If the form allows purchasing multiple line items.
  * @param {boolean} context.isSavedUnavailable  If the payment method is saved on the form, but can
  *                                              no longer be used by the Stripe account.
+ * @param {boolean} context.isEnabled           If the payment method is enabled on the form.
  * @return {string} `block` or `none`.
  */
 export function getPaymentMethodDisplay(
 	{ recurring, scope } = {},
-	{ filter, multipleLineItems = false, isSavedUnavailable = false } = {}
+	{
+		filter,
+		multipleLineItems = false,
+		isSavedUnavailable = false,
+		isEnabled = false,
+	} = {}
 ) {
 	// Always show a saved payment method that can no longer be used, so it
 	// does not go unnoticed.
@@ -35,7 +42,9 @@ export function getPaymentMethodDisplay(
 		return recurring ? 'block' : 'none';
 	}
 
-	if ( 'all' === filter ) {
+	// Keep an enabled payment method in view, as the list is rendered, so it
+	// does not look like the form no longer accepts it.
+	if ( 'all' === filter || isEnabled ) {
 		return 'block';
 	}
 

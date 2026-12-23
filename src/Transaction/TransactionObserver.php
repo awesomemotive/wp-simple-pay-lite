@@ -122,13 +122,14 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 			// A dispute (chargeback) was opened or closed.
 			'simpay_webhook_charge_dispute_created'     => array( 'dispute_created', 10, 2 ),
 			'simpay_webhook_charge_dispute_closed'      => array( 'dispute_closed', 10, 2 ),
-		);
 
-		// Update Checkout Session in Lite when viewing confirmation.
-		if ( true === $this->license->is_lite() ) {
-			$observe['_simpay_payment_confirmation'] =
-				array( 'update_on_checkout_session_lite' );
-		}
+			// Record a completed Checkout Session, and its Subscription, as
+			// soon as the customer reaches the payment confirmation page.
+			// Lite has no webhooks, and in Pro the webhooks can arrive late
+			// or not at all (an unreachable site, a missing endpoint).
+			'_simpay_payment_confirmation'              =>
+				array( 'update_on_checkout_session_confirmation' ),
+		);
 
 		return $observe;
 	}
@@ -137,6 +138,7 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 	 * Logs a transaction when a refund is created.
 	 *
 	 * @since 4.10.0
+	 * @since 4.17.9 A transaction added for an unlogged payment is dated by its charge.
 	 *
 	 * @param \SimplePay\Vendor\Stripe\Event  $event Stripe Event object.
 	 * @param \SimplePay\Vendor\Stripe\Charge $charge Stripe Charge object.
@@ -164,8 +166,17 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 			);
 		} else {
 			// Create a new transaction log if it doesn't exist.
+			//
+			// Date it by the charge, not the refund: reports count refunded
+			// charges as gross volume, so a row dated today would add an old
+			// payment to the current period's revenue.
+			$date_created = isset( $charge->created ) && is_numeric( $charge->created )
+				? gmdate( 'Y-m-d H:i:s', (int) $charge->created )
+				: '';
+
 			$this->transactions->add(
 				array(
+					'date_created'        => $date_created,
 					'form_id'             => $charge->payment_intent->metadata->simpay_form_id,
 					'object'              => 'payment_intent',
 					'object_id'           => $charge->payment_intent->id,
@@ -731,6 +742,19 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 			$payment_intent->id
 		);
 
+		// The PaymentIntent may belong to a Checkout Session whose
+		// `checkout.session.completed` event has not been processed yet.
+		if ( ! $transaction instanceof Transaction ) {
+			if ( $this->maybe_rewrite_from_payment_intent_checkout_session( $payment_intent ) ) {
+				return;
+			}
+
+			// The placeholder may have been rewritten in the meantime.
+			$transaction = $this->transactions->get_by_object_id(
+				$payment_intent->id
+			);
+		}
+
 		if ( ! $transaction instanceof Transaction ) {
 			return;
 		}
@@ -747,6 +771,99 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 				'application_fee'     => $this->application_fee->has_application_fee(),
 			)
 		);
+	}
+
+	/**
+	 * Rewrites the `checkout_session` placeholder transaction of the Checkout
+	 * Session that created a PaymentIntent, if it has not been rewritten yet.
+	 *
+	 * Stripe does not guarantee the order of webhook events. A voucher, bank
+	 * transfer, or bank debit payment can succeed before the
+	 * `checkout.session.completed` event is processed (or while it is being
+	 * processed with the then pending PaymentIntent), which would otherwise
+	 * leave the transaction pending until the next reconciliation. The
+	 * placeholder is rewritten here instead, with the current Checkout
+	 * Session, so a later `checkout.session.completed` event finds nothing
+	 * left to do.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param \SimplePay\Vendor\Stripe\PaymentIntent $payment_intent PaymentIntent object.
+	 * @return bool True if a transaction was rewritten.
+	 */
+	private function maybe_rewrite_from_payment_intent_checkout_session( $payment_intent ) {
+		if ( ! isset( $payment_intent->metadata->simpay_form_id ) ) {
+			return false;
+		}
+
+		$form = simpay_get_form( $payment_intent->metadata->simpay_form_id );
+
+		// Only Stripe Checkout payments start as a Checkout Session placeholder.
+		if ( false === $form || 'stripe_checkout' !== $form->get_display_type() ) {
+			return false;
+		}
+
+		try {
+			$sessions = API\CheckoutSessions\all(
+				array(
+					'payment_intent' => $payment_intent->id,
+					'limit'          => 1,
+					'expand'         => array(
+						'data.customer',
+					),
+				),
+				$form->get_api_request_args()
+			);
+		} catch ( Exception $e ) {
+			DebugLog::log(
+				sprintf(
+					'Unable to find the Checkout Session of PaymentIntent %1$s: %2$s',
+					$payment_intent->id,
+					$e->getMessage()
+				)
+			);
+
+			return false;
+		}
+
+		$session = isset( $sessions->data[0] ) ? $sessions->data[0] : null;
+
+		if (
+			! $session instanceof \SimplePay\Vendor\Stripe\Checkout\Session ||
+			'payment' !== $session->mode ||
+			'complete' !== $session->status
+		) {
+			return false;
+		}
+
+		// Prefer the Customer expanded on the PaymentIntent by the webhook.
+		$customer = $payment_intent->customer instanceof \SimplePay\Vendor\Stripe\Customer
+			? $payment_intent->customer
+			: $session->customer;
+
+		if ( ! $customer instanceof \SimplePay\Vendor\Stripe\Customer ) {
+			return false;
+		}
+
+		$transaction = $this->transactions->get_by_object_id( $session->id );
+
+		// Already rewritten (e.g. by `checkout.session.completed`), or unknown.
+		if (
+			! $transaction instanceof Transaction ||
+			'checkout_session' !== $transaction->object
+		) {
+			return false;
+		}
+
+		$this->rewrite_from_checkout_session(
+			$transaction,
+			$session,
+			$customer,
+			$payment_intent,
+			null
+		);
+
+		return true;
 	}
 
 	/**
@@ -784,13 +901,27 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 
 	/**
 	 * Rewrites a `checkout_session` placeholder transaction to the resulting
-	 * PaymentIntent/SetupIntent and marks it succeeded.
+	 * PaymentIntent/SetupIntent and records its status.
 	 *
-	 * Shared by the `checkout.session.completed` webhook and the reconciler so
-	 * a completed Checkout Session that never delivered a webhook (or whose
-	 * receipt was never viewed in Lite) is still recorded correctly.
+	 * The transaction is marked succeeded, unless it is a one-time payment
+	 * whose Checkout Session is still `unpaid`. Then the PaymentIntent's own
+	 * status is recorded: `requires_action` for a voucher or bank transfer
+	 * that has not been paid yet, and `processing` for a bank debit (ACH
+	 * Direct Debit, SEPA Direct Debit, Bacs Direct Debit) that has not cleared.
+	 * `payment_intent.succeeded` marks it succeeded later.
+	 *
+	 * Shared by the `checkout.session.completed` webhook, the reconciler, and
+	 * the payment confirmation page, so a completed Checkout Session is
+	 * recorded the same way whichever of them sees it first.
 	 *
 	 * @since 4.17.4
+	 * @since 4.17.9 Records the PaymentIntent's status for an unpaid one-time
+	 *               Checkout Session. Bank debits were previously marked
+	 *               succeeded as soon as the session completed.
+	 * @since 4.17.9 Accepts unexpanded or missing Invoice, PaymentIntent and
+	 *               PaymentMethod objects, stores the Subscription ID rather
+	 *               than an expanded Subscription, and records a verified
+	 *               Subscription through `_simpay_after_checkout_session_subscription`.
 	 *
 	 * @param \SimplePay\Core\Transaction\Transaction     $transaction Local transaction record.
 	 * @param \SimplePay\Vendor\Stripe\Checkout\Session   $checkout_session Checkout Session object.
@@ -800,58 +931,83 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 	 * @return void
 	 */
 	public function rewrite_from_checkout_session( $transaction, $checkout_session, $customer, $payment_intent, $subscription ) {
+		$status              = 'succeeded';
+		$object              = null;
+		$object_id           = null;
+		$payment_method_type = null;
+
 		// One time payment.
 		if (
 			'payment' === $checkout_session->mode &&
 			null !== $payment_intent
 		) {
-			$object    = 'payment_intent';
-			$object_id = $payment_intent->id;
+			$object              = 'payment_intent';
+			$object_id           = $payment_intent->id;
+			$payment_method_type = $this->get_payment_method_type(
+				isset( $payment_intent->payment_method ) ? $payment_intent->payment_method : null
+			);
 
-			/** @var \SimplePay\Vendor\Stripe\PaymentMethod $payment_method */
-			$payment_method      = $payment_intent->payment_method;
-			$payment_method_type = $payment_method->type;
+			// A completed Checkout Session is not necessarily paid: a voucher
+			// (e.g. OXXO) or bank transfer is paid later (`requires_action`),
+			// and an ACH, SEPA or Bacs debit is still clearing (`processing`).
+			// Record the PaymentIntent's status instead of "succeeded", so
+			// these payments show as Processing until they clear.
+			// `payment_intent.succeeded` updates it once paid.
+			// See https://docs.stripe.com/checkout/fulfillment#delayed-notification.
+			if (
+				isset( $checkout_session->payment_status ) &&
+				'unpaid' === $checkout_session->payment_status &&
+				isset( $payment_intent->status ) &&
+				is_string( $payment_intent->status )
+			) {
+				$status = $payment_intent->status;
+			}
 
 			// Recurring payment, paid today.
 		} elseif (
 			'subscription' === $checkout_session->mode &&
 			null !== $subscription &&
-			null !== $subscription->latest_invoice &&
+			! empty( $subscription->latest_invoice ) &&
 			null === $checkout_session->setup_intent
 		) {
-			/** @var \SimplePay\Vendor\Stripe\Invoice $latest_invoice */
-			$latest_invoice = $subscription->latest_invoice;
-			/** @var \SimplePay\Vendor\Stripe\PaymentIntent $payment_intent */
-			$payment_intent = $latest_invoice->payment_intent;
+			$payment_method_type = $this->get_payment_method_type(
+				isset( $subscription->default_payment_method ) ? $subscription->default_payment_method : null
+			);
 
-			$object    = 'payment_intent';
-			$object_id = $payment_intent->id;
+			$payment_intent_id = is_object( $subscription->latest_invoice )
+				? InvoicePayload::get_payment_intent_id( $subscription->latest_invoice )
+				: null;
 
-			/** @var \SimplePay\Vendor\Stripe\PaymentMethod $payment_method */
-			$payment_method      = $subscription->default_payment_method;
-			$payment_method_type = $payment_method->type;
+			if ( null !== $payment_intent_id ) {
+				$object    = 'payment_intent';
+				$object_id = $payment_intent_id;
+			} else {
+				// Nothing was charged today (a free trial, or a 100% off
+				// coupon), so the first Invoice has no PaymentIntent. Record
+				// it the way `update_on_invoice()` records a free first
+				// Invoice, linking the SetupIntent that collects the
+				// PaymentMethod when there is one.
+				$object    = 'setup_intent';
+				$object_id = isset( $subscription->pending_setup_intent )
+					? InvoicePayload::get_id( $subscription->pending_setup_intent )
+					: null;
+			}
 
 			// Recurring payment, trial.
 			// Free trials/non-payment invoices for non-Stripe Checkout payment
 			// forms do not have access to the SetupIntent.
-			// @todo maybe set the object_id to null for consistent behavior?
 		} elseif (
 			'subscription' === $checkout_session->mode &&
 			null !== $subscription &&
 			null !== $checkout_session->setup_intent
 		) {
-			$object    = 'setup_intent';
-			$object_id = $checkout_session->setup_intent;
-
-			/** @var \SimplePay\Vendor\Stripe\PaymentMethod $payment_method */
-			$payment_method      = $subscription->default_payment_method;
-			$payment_method_type = $payment_method ? $payment_method->type : null;
-
-			// Something else.
-		} else {
-			$object_id           = null;
-			$object              = null;
-			$payment_method_type = null;
+			$object              = 'setup_intent';
+			$object_id           = is_object( $checkout_session->setup_intent )
+				? $checkout_session->setup_intent->id
+				: $checkout_session->setup_intent;
+			$payment_method_type = $this->get_payment_method_type(
+				isset( $subscription->default_payment_method ) ? $subscription->default_payment_method : null
+			);
 		}
 
 		/**
@@ -875,36 +1031,99 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 			? $checkout_session->total_details
 			: $default_totals;
 
-		$this->transactions->update(
-			$transaction->id,
-			array(
-				'object'              => $object,
-				'object_id'           => $object_id,
-				'amount_total'        => $checkout_session->amount_total,
-				'amount_subtotal'     => $checkout_session->amount_subtotal,
-				'amount_shipping'     => $totals->amount_shipping,
-				'amount_discount'     => $totals->amount_discount,
-				'amount_tax'          => $totals->amount_tax,
-				'payment_method_type' => $payment_method_type,
-				'email'               => $customer->email,
-				'customer_id'         => $customer->id,
-				'subscription_id'     => $checkout_session->subscription,
-				'status'              => 'succeeded',
-				'application_fee'     => $this->application_fee->has_application_fee(),
-			)
+		$data = array(
+			'object'              => $object,
+			'object_id'           => $object_id,
+			'amount_total'        => $checkout_session->amount_total,
+			'amount_subtotal'     => $checkout_session->amount_subtotal,
+			'amount_shipping'     => $totals->amount_shipping,
+			'amount_discount'     => $totals->amount_discount,
+			'amount_tax'          => $totals->amount_tax,
+			'payment_method_type' => $payment_method_type,
+			'email'               => $customer->email,
+			'customer_id'         => $customer->id,
+			'subscription_id'     => InvoicePayload::get_id( $checkout_session->subscription ),
+			'status'              => $status,
+			'application_fee'     => $this->application_fee->has_application_fee(),
+		);
+
+		// The `object` column cannot be empty: writing null to it fails the
+		// whole update. When the resulting object is not known, keep the
+		// placeholder's object and ID and record everything else.
+		if ( null === $object ) {
+			unset( $data['object'], $data['object_id'] );
+		}
+
+		$this->transactions->update( $transaction->id, $data );
+
+		if ( ! $this->is_verified_checkout_subscription( $checkout_session, $customer, $subscription ) ) {
+			return;
+		}
+
+		/** @var \SimplePay\Vendor\Stripe\Subscription $subscription */
+
+		// The Subscription's own Customer is usually not expanded. It is the
+		// Session's Customer (verified above), so use that: an unexpanded one
+		// would record the Subscription with no email.
+		if ( is_string( $subscription->customer ) ) {
+			$subscription->customer = $customer;
+		}
+
+		/**
+		 * Fires after a completed Checkout Session in subscription mode is
+		 * recorded, so its verified Subscription can be recorded too.
+		 *
+		 * Internal. Stripe Checkout creates the Subscription off-site. This
+		 * records it from the payment confirmation page, the reconciler, or
+		 * the `checkout.session.completed` webhook, whichever sees the
+		 * Session first, so the Subscription is listed right away in Lite
+		 * (which has no webhooks) and in Pro (whose subscription webhooks can
+		 * be late or missing). Saving is serialized per Subscription, so the
+		 * Pro webhooks recording it at the same time do not add a second row.
+		 *
+		 * @since 4.17.9
+		 *
+		 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+		 * @param int                                   $form_id Payment form ID.
+		 */
+		do_action( // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+			'_simpay_after_checkout_session_subscription',
+			$subscription,
+			(int) $transaction->form_id
 		);
 	}
 
 	/**
-	 * Updates a transaction's totals when viewing the [simpay_payment_receipt]
-	 * shortcode in Lite, which cannot rely on webhooks.
+	 * Updates a transaction when viewing the [simpay_payment_receipt]
+	 * shortcode in Lite.
 	 *
 	 * @since 4.4.6
+	 * @deprecated 4.17.9 Use `update_on_checkout_session_confirmation()`, which
+	 *                    runs in Lite and Pro.
 	 *
 	 * @param array<string, mixed> $payment_confirmation_data Payment confirmation data.
 	 * @return void
 	 */
 	public function update_on_checkout_session_lite( $payment_confirmation_data ) {
+		$this->update_on_checkout_session_confirmation( $payment_confirmation_data );
+	}
+
+	/**
+	 * Records a completed Checkout Session, and its Subscription, when the
+	 * customer views the [simpay_payment_receipt] shortcode.
+	 *
+	 * The Session is retrieved from Stripe with the form's secret key, never
+	 * read from the request, and only a completed Session is recorded. Runs
+	 * only while the transaction is still the Session's open placeholder:
+	 * once recorded (here or by a webhook) later views do nothing, even when
+	 * the recorded transaction keeps the Session's ID.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param array<string, mixed> $payment_confirmation_data Payment confirmation data.
+	 * @return void
+	 */
+	public function update_on_checkout_session_confirmation( $payment_confirmation_data ) {
 		// Session ID is not available, do nothing.
 		if ( ! isset( $_GET['session_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
@@ -915,6 +1134,13 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 
 		// Transaction cannot be found, do nothing.
 		if ( ! $transaction instanceof Transaction ) {
+			return;
+		}
+
+		// Only the open placeholder is recorded. A recorded Session keeps its
+		// ID when its payment object is not known (e.g. nothing was due), so
+		// it is found again on every view: don't retrieve it again.
+		if ( 'open' !== $transaction->status ) {
 			return;
 		}
 
@@ -931,114 +1157,115 @@ class TransactionObserver implements SubscriberInterface, LicenseAwareInterface 
 					'id'     => $session_id,
 					'expand' => array(
 						'customer',
-						'payment_intent',
-						'subscription',
+						'payment_intent.payment_method',
 						'subscription.latest_invoice',
 						'subscription.default_payment_method',
 					),
 				),
 				$form->get_api_request_args()
 			);
-
-			/** @var \SimplePay\Vendor\Stripe\Customer $customer */
-			$customer = $session->customer;
-
-			// One time payment.
-			if ( 'payment' === $session->mode && null !== $session->payment_intent ) {
-				$object    = 'payment_intent';
-				$object_id = is_object( $session->payment_intent ) ? $session->payment_intent->id : $session->payment_intent;
-
-				/** @var \SimplePay\Vendor\Stripe\PaymentMethod $payment_method */
-				$payment_method      = is_object( $session->payment_intent ) && property_exists( $session->payment_intent, 'payment_method' ) ?
-					$session->payment_intent->payment_method : null;
-				$payment_method_type = $payment_method ? $payment_method->type : 'card';
-
-				// Recurring payment, paid today.
-			} elseif (
-					'subscription' === $session->mode &&
-					null !== $session->subscription &&
-					null !== $session->subscription &&
-					is_object( $session->subscription ) &&
-					property_exists( $session->subscription, 'latest_invoice' ) &&
-					null !== $session->subscription->latest_invoice &&
-					null === $session->setup_intent
-				) {
-				/** @var \SimplePay\Vendor\Stripe\Invoice $latest_invoice */
-				$latest_invoice = $session->subscription->latest_invoice;
-				/** @var \SimplePay\Vendor\Stripe\PaymentIntent $payment_intent */
-				$payment_intent = $latest_invoice->payment_intent;
-
-				$object    = 'payment_intent';
-				$object_id = is_string( $payment_intent ) ? $payment_intent : $payment_intent->id;
-
-				/** @var \SimplePay\Vendor\Stripe\PaymentMethod $payment_method */
-				$payment_method      = is_object( $session->subscription ) && property_exists( $session->subscription, 'default_payment_method' ) ?
-					$session->subscription->default_payment_method : null;
-				$payment_method_type = $payment_method ? $payment_method->type : 'card';
-
-				// Recurring payment.
-			} elseif (
-					'subscription' === $session->mode &&
-					null !== $session->subscription &&
-					null !== $session->setup_intent
-				) {
-				$object    = 'setup_intent';
-				$object_id = $session->setup_intent;
-
-				/** @var \SimplePay\Vendor\Stripe\PaymentMethod $payment_method */
-				$payment_method      = is_object( $session->subscription ) && property_exists( $session->subscription, 'default_payment_method' ) ?
-					$session->subscription->default_payment_method : null;
-				$payment_method_type = $payment_method ? $payment_method->type : 'card';
-
-				// Something else.
-			} else {
-				$object_id           = null;
-				$object              = null;
-				$payment_method_type = 'card';
-			}
-
-			/**
-			 * @var \stdClass $default_totals
-			 * @property int $amount_shipping
-			 * @property int $amount_discount
-			 * @property int $amount_tax
-			 */
-			$default_totals                  = new stdClass();
-			$default_totals->amount_shipping = 0;
-			$default_totals->amount_discount = 0;
-			$default_totals->amount_tax      = 0;
-
-			/**
-			 * @var \stdClass $totals
-			 * @property int $amount_shipping
-			 * @property int $amount_discount
-			 * @property int $amount_tax
-			 */
-			$totals = null !== $session->total_details
-				? $session->total_details
-				: $default_totals;
-
-			$this->transactions->update(
-				$transaction->id,
-				array(
-					'object'              => $object,
-					'object_id'           => $object_id,
-					'amount_total'        => $session->amount_total,
-					'amount_subtotal'     => $session->amount_subtotal,
-					'amount_shipping'     => $totals->amount_shipping,
-					'amount_discount'     => $totals->amount_discount,
-					'amount_tax'          => $totals->amount_tax,
-					'payment_method_type' => $payment_method_type,
-					'email'               => $customer->email,
-					'customer_id'         => $customer->id,
-					'subscription_id'     => $session->subscription ? ( is_string( $session->subscription ) ? $session->subscription : $session->subscription->id ) : null,
-					'status'              => 'succeeded',
-					'application_fee'     => $this->application_fee->has_application_fee(),
-				)
-			);
 		} catch ( Exception $e ) {
 			// Do nothing if Session cannot be found.
+			return;
 		}
+
+		// The confirmation URL can be opened with the ID of a Session that
+		// was never paid. Only a completed Session is recorded.
+		if ( ! isset( $session->status ) || 'complete' !== $session->status ) {
+			return;
+		}
+
+		// A completed Session always has a Customer.
+		if ( ! isset( $session->customer ) || ! is_object( $session->customer ) ) {
+			return;
+		}
+
+		/** @var \SimplePay\Vendor\Stripe\Customer $customer */
+		$customer = $session->customer;
+
+		/** @var \SimplePay\Vendor\Stripe\PaymentIntent|null $payment_intent */
+		$payment_intent = isset( $session->payment_intent ) && is_object( $session->payment_intent )
+			? $session->payment_intent
+			: null;
+
+		/** @var \SimplePay\Vendor\Stripe\Subscription|null $subscription */
+		$subscription = isset( $session->subscription ) && is_object( $session->subscription )
+			? $session->subscription
+			: null;
+
+		$this->rewrite_from_checkout_session(
+			$transaction,
+			$session,
+			$customer,
+			$payment_intent,
+			$subscription
+		);
+	}
+
+	/**
+	 * Determines whether a Checkout Session's Subscription can be recorded.
+	 *
+	 * The objects come from Stripe (a retrieve with the form's secret key, or
+	 * a verified webhook). The Subscription must be the one the completed
+	 * Session created, belong to the Session's Customer, and have started:
+	 * an `incomplete` Subscription has not been paid for, and is recorded
+	 * later by its webhooks or the Lite re-sync once it is.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Checkout\Session   $checkout_session Checkout Session object.
+	 * @param \SimplePay\Vendor\Stripe\Customer|mixed     $customer Session's Customer object.
+	 * @param \SimplePay\Vendor\Stripe\Subscription|mixed $subscription Subscription object, if available.
+	 * @return bool
+	 */
+	private function is_verified_checkout_subscription( $checkout_session, $customer, $subscription ) {
+		if (
+			'subscription' !== $checkout_session->mode ||
+			! isset( $checkout_session->status ) ||
+			'complete' !== $checkout_session->status ||
+			! is_object( $subscription ) ||
+			! isset( $subscription->id ) ||
+			! is_string( $subscription->id )
+		) {
+			return false;
+		}
+
+		// The Subscription the Session created.
+		if ( InvoicePayload::get_id( $checkout_session->subscription ) !== $subscription->id ) {
+			return false;
+		}
+
+		// Owned by the Session's Customer.
+		$customer_id = InvoicePayload::get_id( $customer );
+
+		if (
+			null === $customer_id ||
+			! isset( $subscription->customer ) ||
+			InvoicePayload::get_id( $subscription->customer ) !== $customer_id
+		) {
+			return false;
+		}
+
+		$status = isset( $subscription->status ) ? $subscription->status : null;
+
+		return is_string( $status ) &&
+			! in_array( $status, array( 'incomplete', 'incomplete_expired' ), true );
+	}
+
+	/**
+	 * Returns the type of a PaymentMethod that may not be expanded.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param mixed $payment_method PaymentMethod object, ID, or null.
+	 * @return string|null
+	 */
+	private function get_payment_method_type( $payment_method ) {
+		if ( is_object( $payment_method ) && isset( $payment_method->type ) ) {
+			return (string) $payment_method->type;
+		}
+
+		return null;
 	}
 
 	/**

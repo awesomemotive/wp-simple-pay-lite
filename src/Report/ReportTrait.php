@@ -36,6 +36,51 @@ trait ReportTrait {
 	}
 
 	/**
+	 * Returns the transaction statuses that count toward gross volume reporting.
+	 *
+	 * A partially or fully refunded charge keeps `status = 'refunded'` (with
+	 * `amount_refunded` set); "Partially Refunded" is derived at display time
+	 * from `amount_refunded` vs. `amount_total` and is not a stored status.
+	 * Both statuses therefore represent a charge that succeeded, and both
+	 * contribute their originally-charged `amount_total` to gross volume,
+	 * payment counts, and distinct customer counts.
+	 *
+	 * Kept in one place so the filter cannot drift between the queries that
+	 * use it -- that drift is what caused refunded charges to disappear from
+	 * some reports but not others.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @return array<string> Transaction statuses that count as gross volume.
+	 */
+	protected function get_gross_volume_statuses() {
+		return array( 'succeeded', 'refunded' );
+	}
+
+	/**
+	 * Returns a SQL fragment restricting a query to the gross volume statuses.
+	 *
+	 * The values come from {@see ReportTrait::get_gross_volume_statuses()} and
+	 * are hardcoded identifiers rather than user input, so inlining them is
+	 * safe and keeps the fragment usable inside `$wpdb->prepare()` without
+	 * consuming a placeholder.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @return string SQL fragment, e.g. `status IN ('succeeded', 'refunded')`.
+	 */
+	protected function get_gross_volume_status_sql() {
+		$statuses = array_map(
+			function ( $status ) {
+				return "'" . $status . "'";
+			},
+			$this->get_gross_volume_statuses()
+		);
+
+		return 'status IN (' . implode( ', ', $statuses ) . ')';
+	}
+
+	/**
 	 * Determines a sane date range interval based on the date range type.
 	 *
 	 * E.g. if the date range type is '3months', the interval will be 'W' (week).

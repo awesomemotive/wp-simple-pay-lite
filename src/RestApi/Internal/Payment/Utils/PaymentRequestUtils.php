@@ -862,6 +862,18 @@ class PaymentRequestUtils {
 			);
 		}
 
+		// Remove bank transfers if the Stripe account can't accept one in the
+		// payment currency. Stripe rejects the whole intent otherwise.
+		if (
+			in_array( PaymentMethods\AsyncPaymentMethods::BANK_TRANSFER_TYPE, $payment_methods, true ) &&
+			null === self::get_bank_transfer_options( $currency )
+		) {
+			$payment_methods = array_diff(
+				$payment_methods,
+				array( PaymentMethods\AsyncPaymentMethods::BANK_TRANSFER_TYPE )
+			);
+		}
+
 		// Remove Payment Methods whose amount limits (e.g. Affirm's minimum,
 		// Afterpay/Clearpay's maximum) do not include the payment amount.
 		// Stripe rejects the whole intent otherwise.
@@ -872,18 +884,22 @@ class PaymentRequestUtils {
 			$amount
 		);
 
-		// Add Link by Stripe when the form's Email field has Link enabled and
-		// card is available. Link must be in payment_method_types for the
-		// Payment Element to offer Link sign-up/autofill, and for the
-		// PaymentIntent to accept a Link payment method. This also lets Link
-		// offer its bank funding source ("Bank" tab), which merchants can
-		// disable in their Stripe Dashboard Link settings.
+		// Add Link by Stripe when the form's Email field offers Link sign-up
+		// and bank payments, and card is available. Link must be in
+		// payment_method_types for the Payment Element to offer Link sign-up,
+		// and for the PaymentIntent to accept a Link payment method. It also
+		// makes Stripe offer Link's bank funding source (a "Bank" tab), and
+		// Stripe has no setting that keeps one without the other, so the
+		// Email field setting is off by default. With only "Offer Saved
+		// Payment Methods", returning Link customers still pay with their
+		// saved cards as `card`.
+		// @see https://github.com/awesomemotive/wp-simple-pay-pro/issues/3656.
 		// @see https://github.com/awesomemotive/wp-simple-pay-pro/issues/3402.
 		// @see https://github.com/awesomemotive/wp-simple-pay-pro/issues/3319.
 		if (
 			in_array( 'card', $payment_methods, true ) &&
 			! in_array( 'link', $payment_methods, true ) &&
-			PaymentMethods\is_form_link_enabled( $form )
+			PaymentMethods\is_form_link_payment_method_enabled( $form )
 		) {
 			$payment_methods[] = 'link';
 		}
@@ -1046,13 +1062,7 @@ class PaymentRequestUtils {
 			return $payment_method_types;
 		}
 
-		$disable_stripe_link = simpay_get_saved_meta(
-			$form->id,
-			'_disable_stripe_link',
-			'no'
-		);
-
-		if ( 'yes' !== $disable_stripe_link ) {
+		if ( ! PaymentMethods\is_form_stripe_link_disabled( $form ) ) {
 			return $payment_method_types;
 		}
 
@@ -1073,7 +1083,7 @@ class PaymentRequestUtils {
 	 * @param array<string>|null $payment_method_types Optional. Payment method types returned by
 	 *                                                 `get_payment_method_types()` for this request.
 	 *                                                 Calculated if not an array. Default null.
-	 * @return array<string, array<string, string>>
+	 * @return array<string, array<string, mixed>>
 	 * @throws \Exception If the payment method types are calculated and no payment
 	 *                    method type accepts the payment amount.
 	 */
@@ -1130,6 +1140,19 @@ class PaymentRequestUtils {
 			: 'instant';
 		}
 
+		// Bank transfers need the funding type (and the bank transfer type
+		// for the account country and currency) to be charged.
+		// @see https://github.com/awesomemotive/wp-simple-pay-pro/issues/3456.
+		if ( in_array( PaymentMethods\AsyncPaymentMethods::BANK_TRANSFER_TYPE, $payment_method_types, true ) ) {
+			$bank_transfer_options = self::get_bank_transfer_options(
+				self::get_currency( $request )
+			);
+
+			if ( null !== $bank_transfer_options ) {
+				$payment_method_options[ PaymentMethods\AsyncPaymentMethods::BANK_TRANSFER_TYPE ] = $bank_transfer_options;
+			}
+		}
+
 		// Remove `setup_future_usage` if the form is recurring. This gets set
 		// at the Subscription's top level `off_session=true` parameter instead.
 		$payment_method_options = array_map(
@@ -1150,6 +1173,24 @@ class PaymentRequestUtils {
 				return in_array( $payment_method_type, $payment_method_types, true );
 			},
 			ARRAY_FILTER_USE_KEY
+		);
+	}
+
+	/**
+	 * Returns the `payment_method_options[customer_balance]` value needed to
+	 * charge a bank transfer in the given currency with the connected Stripe
+	 * account.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param string $currency Payment currency.
+	 * @return array<string, mixed>|null Options, or null if the Stripe account
+	 *                                   can't accept a bank transfer in the currency.
+	 */
+	public static function get_bank_transfer_options( $currency ) {
+		return PaymentMethods\AsyncPaymentMethods::get_bank_transfer_options(
+			simpay_get_setting( 'account_country', 'us' ),
+			$currency
 		);
 	}
 

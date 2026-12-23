@@ -4,7 +4,6 @@
  * Internal dependencies.
  */
 import hooks from '@wpsimplepay/hooks';
-import { upgradeModal } from '@wpsimplepay/utils';
 import './settings/toggles.js';
 import './settings/test-mode.js';
 import './settings/license.js';
@@ -22,9 +21,6 @@ import { moveScreenOptions } from './screen-options.js';
 window.wpsp = window.wpsp || {
 	hooks,
 };
-
-// Lets plain (unbundled) admin scripts open the upgrade modal.
-window.wpsp.upgradeModal = upgradeModal;
 
 const {
 	licenseLevel,

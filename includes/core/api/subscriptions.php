@@ -11,6 +11,7 @@
 namespace SimplePay\Core\API\Subscriptions;
 
 use SimplePay\Core\Payments\Stripe_API;
+use SimplePay\Core\Subscription\SubscriptionStatus;
 
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
@@ -220,6 +221,118 @@ function cancel( $subscription_id, $schedule = 'immediately', $api_request_args 
 	 * @param string                                $schedule `immediately` or `at_period_end`.
 	 */
 	do_action( 'simpay_subscription_canceled', $subscription, $schedule );
+
+	return $subscription;
+}
+
+/**
+ * Pauses payment collection on a Subscription without canceling it.
+ *
+ * Uses Stripe's `pause_collection` parameter so no further invoices are
+ * generated while paused. The Subscription's `status` is not changed by
+ * this operation, and it can be resumed at any time with resume().
+ *
+ * @since 4.17.8
+ *
+ * @link https://stripe.com/docs/billing/subscriptions/pause-payment
+ *
+ * @param string                                     $subscription_id Stripe Subscription ID.
+ * @param string                                     $behavior Behavior while payment collection is paused.
+ *                                                              One of `keep_as_draft`, `mark_uncollectible`, or `void`.
+ *                                                              Default `void`.
+ * @param array                                      $api_request_args {
+ *                                       Additional request arguments to send to the Stripe API when making a request.
+ *
+ *   @type string $api_key API Secret Key to use.
+ * }
+ * @param \SimplePay\Vendor\Stripe\Subscription|null $subscription Optional. An
+ *                                                   already-retrieved Subscription
+ *                                                   to validate against, to avoid a
+ *                                                   redundant API request. Retrieved
+ *                                                   when not provided.
+ * @throws \Exception If the Subscription has already been canceled.
+ * @return \SimplePay\Vendor\Stripe\Subscription
+ */
+function pause( $subscription_id, $behavior = 'void', $api_request_args = array(), $subscription = null ) {
+	if ( null === $subscription ) {
+		$subscription = retrieve( $subscription_id, $api_request_args );
+	}
+
+	// A canceled Subscription cannot be paused.
+	if ( 'canceled' === $subscription->status ) {
+		$message = esc_html__(
+			'This Subscription has already been canceled and cannot be paused.',
+			'stripe'
+		);
+
+		throw new \Exception( $message );
+	}
+
+	$subscription = update(
+		$subscription_id,
+		array(
+			'pause_collection' => array(
+				'behavior' => $behavior,
+			),
+			// Stripe does not record when a pause started, so keep it here.
+			'metadata'         => array(
+				SubscriptionStatus::PAUSED_AT_META_KEY => time(),
+			),
+		),
+		$api_request_args
+	);
+
+	/**
+	 * Fires after payment collection is paused through WP Simple Pay.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 */
+	do_action( 'simpay_subscription_paused', $subscription );
+
+	return $subscription;
+}
+
+/**
+ * Resumes payment collection on a previously paused Subscription.
+ *
+ * Clears the `pause_collection` parameter so invoices resume generating
+ * according to the Subscription's normal billing schedule.
+ *
+ * @since 4.17.8
+ *
+ * @link https://stripe.com/docs/billing/subscriptions/pause-payment
+ *
+ * @param string $subscription_id Stripe Subscription ID.
+ * @param array  $api_request_args {
+ *   Additional request arguments to send to the Stripe API when making a request.
+ *
+ *   @type string $api_key API Secret Key to use.
+ * }
+ * @return \SimplePay\Vendor\Stripe\Subscription
+ */
+function resume( $subscription_id, $api_request_args = array() ) {
+	$subscription = update(
+		$subscription_id,
+		array(
+			// An empty string explicitly clears the previously set value.
+			'pause_collection' => '',
+			'metadata'         => array(
+				SubscriptionStatus::PAUSED_AT_META_KEY => '',
+			),
+		),
+		$api_request_args
+	);
+
+	/**
+	 * Fires after payment collection is resumed through WP Simple Pay.
+	 *
+	 * @since 4.17.8
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 */
+	do_action( 'simpay_subscription_resumed', $subscription );
 
 	return $subscription;
 }

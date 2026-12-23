@@ -122,11 +122,12 @@ class InvoicePayload {
 	 * expanded object.
 	 *
 	 * @since 4.17.5
+	 * @since 4.17.9 Public, so other Stripe payload readers can share it.
 	 *
 	 * @param mixed $reference ID string or expanded object.
 	 * @return string|null
 	 */
-	private static function get_id( $reference ) {
+	public static function get_id( $reference ) {
 		if ( is_string( $reference ) && '' !== $reference ) {
 			return $reference;
 		}

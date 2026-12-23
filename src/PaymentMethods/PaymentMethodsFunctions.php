@@ -183,6 +183,81 @@ function get_form_payment_method_ids( $form ) {
  * @return bool
  */
 function is_form_link_enabled( $form ) {
+	return has_on_site_email_field( $form, __NAMESPACE__ . '\\is_email_field_link_enabled' );
+}
+
+/**
+ * Determines if Link by Stripe is offered as a payment method on a payment
+ * form, not only as saved payment details for returning Link customers.
+ *
+ * The Email field's "Offer Link sign-up and bank payments" setting adds
+ * `link` to the payment method types. That lets new customers sign up for
+ * Link, and it also makes Stripe show Link's bank funding source (a "Bank"
+ * tab) on card-only forms. Stripe offers no way to keep the first without the
+ * second, so the setting is off by default.
+ *
+ * @since 4.17.9
+ *
+ * @param \SimplePay\Core\Abstracts\Form $form Payment Form.
+ * @return bool
+ */
+function is_form_link_payment_method_enabled( $form ) {
+	return has_on_site_email_field(
+		$form,
+		__NAMESPACE__ . '\\is_email_field_link_payment_method_enabled'
+	);
+}
+
+/**
+ * Determines if a payment form's "Disable Stripe Link" setting is on.
+ *
+ * The `_disable_stripe_link` meta is override-only: it is `yes` only when the
+ * merchant chose to hide Link. Missing meta (or `no`) leaves Link on, as
+ * Stripe Checkout does by default.
+ *
+ * @since 4.17.9
+ *
+ * @param \SimplePay\Core\Abstracts\Form $form Payment Form.
+ * @return bool
+ */
+function is_form_stripe_link_disabled( $form ) {
+	return 'yes' === simpay_get_saved_meta( $form->id, '_disable_stripe_link', 'no' );
+}
+
+/**
+ * Determines if a Payment Element outside the payment form, such as the
+ * Update Payment Method page, may offer Link by Stripe for a form's
+ * customers.
+ *
+ * On-site forms follow the Email field's "Offer Saved Payment Methods"
+ * setting. Stripe Checkout forms offer Link unless "Disable Stripe Link" is
+ * on, so their customers keep Link when they update a payment method.
+ *
+ * @since 4.17.9
+ *
+ * @param \SimplePay\Core\Abstracts\Form $form Payment Form.
+ * @return bool
+ */
+function is_form_link_wallet_enabled( $form ) {
+	if ( 'stripe_checkout' === $form->get_display_type() ) {
+		return ! is_form_stripe_link_disabled( $form );
+	}
+
+	return is_form_link_enabled( $form );
+}
+
+/**
+ * Determines if an on-site payment form has an Email field whose settings
+ * pass the given check. Stripe Checkout forms always return false: Checkout
+ * manages Link itself.
+ *
+ * @since 4.17.9
+ *
+ * @param \SimplePay\Core\Abstracts\Form $form Payment Form.
+ * @param callable                       $check Receives an Email field's settings, returns bool.
+ * @return bool
+ */
+function has_on_site_email_field( $form, $check ) {
 	if ( 'stripe_checkout' === $form->get_display_type() ) {
 		return false;
 	}
@@ -195,7 +270,7 @@ function is_form_link_enabled( $form ) {
 	}
 
 	foreach ( $custom_fields['email'] as $field ) {
-		if ( is_array( $field ) && is_email_field_link_enabled( $field ) ) {
+		if ( is_array( $field ) && $check( $field ) ) {
 			return true;
 		}
 	}
@@ -216,6 +291,23 @@ function is_email_field_link_enabled( $settings ) {
 		is_array( $settings['link'] ) &&
 		isset( $settings['link']['enabled'] ) &&
 		'yes' === $settings['link']['enabled'];
+}
+
+/**
+ * Determines if an Email field's settings offer Link by Stripe as a payment
+ * method (Link sign-up and Link's bank payments). Requires Link to be enabled
+ * on the field.
+ *
+ * @since 4.17.9
+ *
+ * @param array<string, mixed> $settings Email field settings.
+ * @return bool
+ */
+function is_email_field_link_payment_method_enabled( $settings ) {
+	return is_email_field_link_enabled( $settings ) &&
+		is_array( $settings['link'] ) &&
+		isset( $settings['link']['payment_method'] ) &&
+		'yes' === $settings['link']['payment_method'];
 }
 
 /**
@@ -351,6 +443,10 @@ function get_form_payment_method_fee_recovery_amount(
  * @link https://docs.stripe.com/payments/afterpay-clearpay#payment-options
  * @link https://docs.stripe.com/payments/zip
  * @link https://docs.stripe.com/payments/alma
+ * @link https://docs.stripe.com/payments/boleto
+ * @link https://docs.stripe.com/payments/oxxo
+ * @link https://docs.stripe.com/payments/konbini
+ * @link https://docs.stripe.com/payments/multibanco
  * @link https://docs.stripe.com/payments/bizum
  * @link https://docs.stripe.com/payments/twint
  * @link https://docs.stripe.com/payments/eps
@@ -421,6 +517,47 @@ function get_payment_method_amount_limits(): array {
 				'eur' => array(
 					'min' => 5000,
 					'max' => 500000,
+				),
+			),
+		),
+		// Boleto transaction range (5.00 - 49,999.99 BRL), as published by Stripe.
+		'boleto'            => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'brl' => array(
+					'min' => 500,
+					'max' => 4999999,
+				),
+			),
+		),
+		// OXXO transaction range (10.00 - 10,000.00 MXN), as published by Stripe.
+		'oxxo'              => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'mxn' => array(
+					'min' => 1000,
+					'max' => 1000000,
+				),
+			),
+		),
+		// Konbini transaction range (120 - 300,000 JPY, zero-decimal), as
+		// published by Stripe.
+		'konbini'           => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'jpy' => array(
+					'min' => 120,
+					'max' => 300000,
+				),
+			),
+		),
+		// Multibanco transaction range (0.50 - 99,999.00 EUR), as published by Stripe.
+		'multibanco'        => array(
+			'basis'  => 'amount',
+			'limits' => array(
+				'eur' => array(
+					'min' => 50,
+					'max' => 9999900,
 				),
 			),
 		),

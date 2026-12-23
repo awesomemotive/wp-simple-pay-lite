@@ -14,7 +14,6 @@ namespace SimplePay\Core\AdminPage;
 use SimplePay\Core\Admin\ListTable\SubscriptionsListTable;
 use SimplePay\Core\RestApi\Internal\Subscription\ManageSubscriptionRoute;
 use SimplePay\Core\Subscription\Subscription;
-use SimplePay\Core\Subscription\SubscriptionStatus;
 use SimplePay\Core\Utils\AccountScope;
 
 /**
@@ -218,70 +217,6 @@ class SubscriptionsPage extends AbstractAdminPage implements AdminSecondaryPageI
 				),
 			)
 		);
-	}
-
-	/**
-	 * Returns the upgrade modal attributes for the Pause and Resume actions.
-	 *
-	 * Pausing and resuming payment collection needs the Plus plan or higher.
-	 * Without it (Lite, or a Personal license) the buttons stay visible and
-	 * open the upgrade modal instead of calling Stripe.
-	 *
-	 * @since {next}
-	 *
-	 * @return string Escaped attributes, or an empty string when pausing is
-	 *                available.
-	 */
-	public static function get_pause_upsell_attributes() {
-		if ( SubscriptionStatus::is_pause_available() ) {
-			return '';
-		}
-
-		$is_lite = simpay_get_license()->is_lite();
-
-		$attributes = array(
-			'data-available'             => 'no',
-			'data-upgrade-title'         => __( 'Unlock Subscription Pausing', 'stripe' ),
-			'data-upgrade-description'   => $is_lite
-				? __(
-					'Pause payment collection for a subscription and resume it later with <strong>WP Simple Pay Pro</strong>.',
-					'stripe'
-				)
-				: sprintf(
-					/* translators: %s License level required, wrapped in <strong> tags. */
-					__(
-						'Pause payment collection for a subscription and resume it later on the %s plan and higher.',
-						'stripe'
-					),
-					'<strong>' . __( 'Plus', 'stripe' ) . '</strong>'
-				),
-			'data-upgrade-url'           => simpay_pro_upgrade_url(
-				'subscriptions',
-				'Pause subscriptions'
-			),
-			'data-upgrade-purchased-url' => simpay_docs_link(
-				'Pause subscriptions (already purchased)',
-				$is_lite
-					? 'upgrading-wp-simple-pay-lite-to-pro'
-					: 'activate-wp-simple-pay-pro-license',
-				'subscriptions',
-				true
-			),
-		);
-
-		$html = array();
-
-		foreach ( $attributes as $name => $value ) {
-			$html[] = sprintf(
-				'%s="%s"',
-				$name,
-				in_array( $name, array( 'data-upgrade-url', 'data-upgrade-purchased-url' ), true )
-					? esc_url( $value )
-					: esc_attr( $value )
-			);
-		}
-
-		return implode( ' ', $html );
 	}
 
 	/**

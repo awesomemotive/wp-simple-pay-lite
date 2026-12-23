@@ -99,3 +99,27 @@ function all( $args = array(), $api_request_args = array() ) {
 		$api_request_args
 	);
 }
+
+/**
+ * Updates a SetupIntent.
+ *
+ * @since 4.17.9
+ *
+ * @param string $setup_intent_id ID of the SetupIntent to update.
+ * @param array  $setup_intent_args Data to update the SetupIntent with.
+ * @param array  $api_request_args {
+ *   Additional request arguments to send to the Stripe API when making a request.
+ *
+ *   @type string $api_key API Secret Key to use.
+ * }
+ * @return \SimplePay\Vendor\Stripe\SetupIntent
+ */
+function update( $setup_intent_id, $setup_intent_args, $api_request_args = array() ) {
+	return Stripe_API::request(
+		'SetupIntent',
+		'update',
+		$setup_intent_id,
+		$setup_intent_args,
+		$api_request_args
+	);
+}

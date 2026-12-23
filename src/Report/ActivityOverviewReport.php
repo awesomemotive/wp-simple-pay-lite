@@ -266,10 +266,11 @@ class ActivityOverviewReport {
 			// Customers.
 			$period_stats->customers = $this->get_customers( $period );
 
-			// Successful payments.
+			// Successful payments. Includes transactions that were later
+			// (partially or fully) refunded, since they still succeeded.
 			$period_stats->successful_payments = $this->get_payments(
 				$period,
-				array( 'succeeded' )
+				$this->get_gross_volume_statuses()
 			);
 
 			// All payments.
@@ -291,13 +292,14 @@ class ActivityOverviewReport {
 	private function get_top_forms_data() {
 		global $wpdb;
 
-		$forms   = array();
-		$periods = array( 'current', 'previous' );
+		$forms      = array();
+		$periods    = array( 'current', 'previous' );
+		$status_sql = $this->get_gross_volume_status_sql();
 
 		foreach ( $periods as $period ) {
 			$forms[ $period ] = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->prepare(
-					"SELECT DISTINCT form_id as id, SUM(amount_total) as gross_volume FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND status = 'succeeded' AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s GROUP BY form_id ORDER BY gross_volume DESC LIMIT 0, 5",
+					"SELECT DISTINCT form_id as id, SUM(amount_total) as gross_volume FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND {$status_sql} AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s GROUP BY form_id ORDER BY gross_volume DESC LIMIT 0, 5", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					simpay_is_test_mode() ? 0 : 1,
 					$this->currency,
 					$this->ranges[ $period ]->start->format( 'Y-m-d 00:00:00' ),
@@ -325,9 +327,11 @@ class ActivityOverviewReport {
 			? 'SUM(amount_total)'
 			: 'SUM(amount_total / 100)';
 
+		$status_sql = $this->get_gross_volume_status_sql();
+
 		$volume = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->prepare(
-				"SELECT {$select_value} FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND status = 'succeeded' AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT {$select_value} FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND {$status_sql} AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				simpay_is_test_mode() ? 0 : 1,
 				$this->currency,
 				$this->ranges[ $period ]->start->format( 'Y-m-d 00:00:00' ),
@@ -354,24 +358,39 @@ class ActivityOverviewReport {
 			$states = array( $states );
 		}
 
+		$args = array(
+			simpay_is_test_mode() ? 0 : 1,
+			$this->currency,
+			$this->ranges[ $period ]->start->format( 'Y-m-d 00:00:00' ),
+			$this->ranges[ $period ]->end->format( 'Y-m-d 23:59:59' ),
+		);
+
 		if ( empty( $states ) ) {
 			$select = "SUM(CASE WHEN object != 'checkout_session' THEN 1 ELSE 0 END)";
 		} else {
-			$in = implode( ',', $states );
-
-			$select = $wpdb->prepare(
-				'SUM(CASE WHEN status IN(%s) THEN 1 ELSE 0 END)',
-				$in
-			);
+			// Build one placeholder per state so each value is safely quoted
+			// on its own. A single %s placeholder with an imploded string
+			// would quote the entire comma-separated list as one literal,
+			// silently breaking multi-state lookups (e.g. `IN('a,b')`).
+			//
+			// The state values are appended to the argument list of the single
+			// `prepare()` call below rather than pre-prepared into a fragment:
+			// preparing a fragment and then embedding it in a second
+			// `prepare()` would let a `%` inside a state value be re-read as a
+			// placeholder by the outer call. The SELECT list comes first in the
+			// query, so its values lead the argument list.
+			$placeholders = implode( ', ', array_fill( 0, count( $states ), '%s' ) );
+			$select       = "SUM(CASE WHEN status IN({$placeholders}) THEN 1 ELSE 0 END)";
+			$args         = array_merge( array_values( $states ), $args );
 		}
 
 		$payments = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
-			$wpdb->prepare(
+			// The replacements are assembled above into a single array whose
+			// length always matches the placeholder count, which the sniff
+			// cannot verify statically.
+			$wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 				"SELECT {$select} FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND date_created BETWEEN %s AND %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				simpay_is_test_mode() ? 0 : 1,
-				$this->currency,
-				$this->ranges[ $period ]->start->format( 'Y-m-d 00:00:00' ),
-				$this->ranges[ $period ]->end->format( 'Y-m-d 23:59:59' )
+				$args
 			)
 		);
 
@@ -389,9 +408,11 @@ class ActivityOverviewReport {
 	private function get_customers( $period ) {
 		global $wpdb;
 
-		$customers = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$status_sql = $this->get_gross_volume_status_sql();
+
+		$customers = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->prepare(
-				"SELECT COUNT(DISTINCT email) FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND status = 'succeeded' AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT COUNT(DISTINCT email) FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND {$status_sql} AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				simpay_is_test_mode() ? 0 : 1,
 				$this->currency,
 				$this->ranges[ $period ]->start->format( 'Y-m-d 00:00:00' ),

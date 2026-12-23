@@ -52,6 +52,12 @@ class PaymentMethodsServiceProvider extends AbstractPluginServiceProvider implem
 			$container->share( 'payment-methods-blik', PaymentMethod\BLIKPaymentMethod::class );
 			$container->share( 'payment-methods-zip', PaymentMethod\ZipPaymentMethod::class );
 			$container->share( 'payment-methods-alma', PaymentMethod\AlmaPaymentMethod::class );
+			$container->share( 'payment-methods-boleto', PaymentMethod\BoletoPaymentMethod::class );
+			$container->share( 'payment-methods-oxxo', PaymentMethod\OxxoPaymentMethod::class );
+			$container->share( 'payment-methods-konbini', PaymentMethod\KonbiniPaymentMethod::class );
+			$container->share( 'payment-methods-multibanco', PaymentMethod\MultibancoPaymentMethod::class );
+			$container->share( 'payment-methods-bank-transfer', PaymentMethod\BankTransferPaymentMethod::class );
+			$container->share( 'payment-methods-pending-payment-instructions', PendingPaymentInstructions::class );
 			$container->share( 'payment-methods-bizum', PaymentMethod\BizumPaymentMethod::class );
 			$container->share( 'payment-methods-twint', PaymentMethod\TwintPaymentMethod::class );
 			$container->share( 'payment-methods-eps', PaymentMethod\EPSPaymentMethod::class );
@@ -100,6 +106,12 @@ class PaymentMethodsServiceProvider extends AbstractPluginServiceProvider implem
 			'payment-methods-blik',
 			'payment-methods-zip',
 			'payment-methods-alma',
+			'payment-methods-boleto',
+			'payment-methods-oxxo',
+			'payment-methods-konbini',
+			'payment-methods-multibanco',
+			'payment-methods-bank-transfer',
+			'payment-methods-pending-payment-instructions',
 			'payment-methods-bizum',
 			'payment-methods-twint',
 			'payment-methods-eps',

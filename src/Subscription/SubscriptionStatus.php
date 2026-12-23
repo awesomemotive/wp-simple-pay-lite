@@ -282,23 +282,6 @@ class SubscriptionStatus {
 	}
 
 	/**
-	 * Determines if the current license includes pausing subscriptions.
-	 *
-	 * Pausing and resuming payment collection needs WP Simple Pay Pro on the
-	 * Plus plan or higher. This covers the admin Pause and Resume actions, the
-	 * REST routes behind them, and the customer's own Pause button.
-	 *
-	 * @since {next}
-	 *
-	 * @return bool
-	 */
-	public static function is_pause_available() {
-		$license = simpay_get_license();
-
-		return false === $license->is_lite() && $license->is_pro( 'plus', '>=' );
-	}
-
-	/**
 	 * Returns the one pause action that fits a subscription's current state.
 	 *
 	 * @since 4.17.8

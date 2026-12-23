@@ -14,6 +14,7 @@ namespace SimplePay\Core\RestApi\Internal\Payment\Traits;
 use Exception;
 use SimplePay\Core\API;
 use SimplePay\Core\i18n;
+use SimplePay\Core\PaymentMethods;
 use SimplePay\Core\RestApi\Internal\Payment\Utils\CouponUtils;
 use SimplePay\Core\RestApi\Internal\Payment\Utils\PaymentRequestUtils;
 use SimplePay\Core\Utils;
@@ -41,6 +42,13 @@ trait CustomerTrait {
 			return true;
 		}
 
+		// Bank transfers fund the Customer's cash balance, so Stripe Checkout
+		// requires a Customer to offer them.
+		// See https://docs.stripe.com/payments/bank-transfers#get-started.
+		if ( $this->is_offering_bank_transfer( $request ) ) {
+			return true;
+		}
+
 		/** @var array<string, array<string, mixed>> $custom_fields */
 		$custom_fields = simpay_get_saved_meta(
 			PaymentRequestUtils::get_form( $request )->id,
@@ -54,6 +62,45 @@ trait CustomerTrait {
 			array_key_exists( 'telephone', $custom_fields ) ||
 			array_key_exists( 'address', $custom_fields ) ||
 			array_key_exists( 'coupon', $custom_fields )
+		);
+	}
+
+	/**
+	 * Determines if a bank transfer can be offered for the payment request.
+	 *
+	 * Mirrors the checks `PaymentRequestUtils::get_payment_method_types()`
+	 * uses to remove bank transfers (one-time payments only, in a currency the
+	 * Stripe account can accept a bank transfer in), without calculating the
+	 * payment amount.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param \WP_REST_Request $request The payment request.
+	 * @return bool
+	 */
+	private function is_offering_bank_transfer( $request ) {
+		$form = PaymentRequestUtils::get_form( $request );
+
+		if (
+			! in_array(
+				PaymentMethods\AsyncPaymentMethods::BANK_TRANSFER_TYPE,
+				PaymentMethods\get_form_payment_method_ids( $form ),
+				true
+			)
+		) {
+			return false;
+		}
+
+		// Bank transfers can't be used for recurring payments.
+		if (
+			$form->allows_multiple_line_items() ||
+			PaymentRequestUtils::is_recurring( $request )
+		) {
+			return false;
+		}
+
+		return null !== PaymentRequestUtils::get_bank_transfer_options(
+			PaymentRequestUtils::get_currency( $request )
 		);
 	}
 

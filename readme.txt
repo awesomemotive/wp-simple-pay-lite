@@ -2,8 +2,8 @@
 Contributors: wpsimplepay, am, benjaminprojas, smub
 Tags: stripe, stripe checkout, stripe payments, credit card payments, stripe gateway
 Requires at least: 5.9
-Tested up to: 7.1
-Stable tag: 4.17.8
+Tested up to: 7.2
+Stable tag: 4.17.9
 Requires PHP: 7.4
 License: GPLv2 or later
 
@@ -325,7 +325,29 @@ No. WP Simple Pay is a standalone Stripe payments plugin and does not integrate 
 
 == Changelog ==
 
-= Stripe Payment Forms 4.17.8 - December 15, 2026 =
+= Stripe Payment Forms 4.17.9 - December 22, 2026 =
+
+* New: Boleto, OXXO, Konbini, Multibanco and Bank Transfer payment methods, with payment instructions on the confirmation page.
+* Update: New Email field option to offer Stripe Link sign-up and bank payments through Link.
+* Fix: Card-only payment forms with Stripe Link enabled no longer show a "Bank" tab.
+* Fix: The Update Payment Method page only offers Link when the payment form enables it.
+* Fix: Subscriptions bought through Stripe Checkout now appear on the Subscriptions page right away, including in Lite.
+* Fix: Stripe Checkout payments in Lite no longer stay incomplete on the Transactions page.
+* Fix: Payment forms built in Pro no longer fail to open Stripe Checkout in Lite.
+* Fix: Required fields hidden by conditional logic no longer block payment.
+* Fix: Fields that shared an ID with another field, such as the Price Selector, are listed again in conditional logic.
+* Fix: Installment plans stop at the right number of charges even if a webhook is missed.
+* Fix: Trial subscriptions are canceled when the customer's payment method can't be set up.
+* Fix: Reports and the dashboard widget now include partially and fully refunded payments.
+* Fix: The Input Background color now applies to multi-line text fields.
+* Fix: ACH, SEPA and Bacs payments made through Stripe Checkout show as Processing until they clear.
+* Fix: The webhook signing secret is no longer cleared when the webhook endpoint is updated.
+* Fix: Payment methods enabled on a form stay listed under the form builder's Popular filter.
+* Fix: Submitting a form with the Enter key from the Email field no longer fails with a missing email error.
+* Fix: The payment confirmation page no longer shows a critical error for an unknown customer or Checkout Session.
+* Fix: Resend Payment Receipt no longer reports a receipt as sent when the form or payment can't be found.
+
+= Stripe Payment Forms 4.17.8 - December 8, 2026 =
 
 * New: Pause and resume subscriptions from the Subscriptions page, and let customers pause instead of canceling.
 * New: Cancel a subscription from its detail page on the Subscriptions page.

@@ -155,6 +155,8 @@ trait SubscriptionTrait {
 			$form->get_api_request_args()
 		);
 
+		$this->tag_pending_setup_intent( $subscription, $form );
+
 		/**
 		 * Allow further processing after a Subscription is created from a posted form.
 		 *
@@ -176,6 +178,62 @@ trait SubscriptionTrait {
 		);
 
 		return $subscription;
+	}
+
+	/**
+	 * Tags a Subscription's auto-generated `pending_setup_intent` with metadata
+	 * linking it back to that Subscription.
+	 *
+	 * When a trial (or otherwise $0-due) Subscription is created, Stripe
+	 * generates a `pending_setup_intent` to validate the payment method instead
+	 * of a PaymentIntent, and activates the Subscription as
+	 * `trialing`/`incomplete` immediately -- before the client has confirmed
+	 * that SetupIntent. If confirmation never succeeds, nothing else cleans up
+	 * the resulting Subscription. The metadata written here lets the
+	 * `setup_intent.setup_failed` handler find the Subscription a failed
+	 * SetupIntent belongs to without listing/scanning Subscriptions by Customer.
+	 *
+	 * Must be called from every code path that creates a Subscription with a
+	 * pending SetupIntent, otherwise those Subscriptions cannot be cleaned up.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Subscription that was just created.
+	 * @param \SimplePay\Core\Abstracts\Form        $form Payment form the Subscription belongs to.
+	 * @return void
+	 */
+	protected function tag_pending_setup_intent( $subscription, $form ) {
+		if (
+			! isset( $subscription->pending_setup_intent ) ||
+			! $subscription->pending_setup_intent instanceof \SimplePay\Vendor\Stripe\SetupIntent
+		) {
+			return;
+		}
+
+		try {
+			API\SetupIntents\update(
+				$subscription->pending_setup_intent->id,
+				array(
+					'metadata' => array(
+						'simpay_subscription_id' => $subscription->id,
+						'simpay_form_id'         => $form->id,
+					),
+				),
+				$form->get_api_request_args()
+			);
+		} catch ( \Exception $e ) {
+			// Fail soft. Worst case, the webhook cleanup handler will not be
+			// able to identify this Subscription and will leave it untouched,
+			// which is the pre-existing (safe) behavior.
+			\SimplePay\Vendor\Stripe\Stripe::getLogger()->error(
+				sprintf(
+					'WP Simple Pay: Unable to tag pending SetupIntent %1$s with Subscription %2$s metadata: %3$s',
+					$subscription->pending_setup_intent->id,
+					$subscription->id,
+					$e->getMessage()
+				)
+			);
+		}
 	}
 
 	/**
