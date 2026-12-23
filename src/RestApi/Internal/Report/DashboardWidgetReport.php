@@ -129,13 +129,13 @@ class DashboardWidgetReport extends GrossVolumePeriodOverPeriodReport implements
 	private function get_top_forms( $range, $currency ) {
 		global $wpdb;
 
-		$livemode = simpay_is_test_mode() ? 0 : 1;
-		$forms    = array();
+		$livemode   = simpay_is_test_mode() ? 0 : 1;
+		$forms      = array();
+		$status_sql = $this->get_gross_volume_status_sql();
 
 		$forms = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$wpdb->prepare(
-				"SELECT DISTINCT form_id, SUM(amount_total) as amount_total FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND status = 'succeeded' AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s GROUP BY form_id ORDER BY amount_total DESC",
+				"SELECT DISTINCT form_id, SUM(amount_total) as amount_total FROM {$wpdb->prefix}wpsp_transactions WHERE livemode = %d AND currency = %s AND {$status_sql} AND object IN ('payment_intent', 'setup_intent') AND date_created BETWEEN %s AND %s GROUP BY form_id ORDER BY amount_total DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$livemode,
 				$currency,
 				$range->start->format( 'Y-m-d 00:00:00' ),

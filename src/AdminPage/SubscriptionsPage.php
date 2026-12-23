@@ -227,7 +227,7 @@ class SubscriptionsPage extends AbstractAdminPage implements AdminSecondaryPageI
 	 * Without it (Lite, or a Personal license) the buttons stay visible and
 	 * open the upgrade modal instead of calling Stripe.
 	 *
-	 * @since {next}
+	 * @since 4.17.9
 	 *
 	 * @return string Escaped attributes, or an empty string when pausing is
 	 *                available.

@@ -66,13 +66,14 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 	 * Parses "pretty" permalink requests and shows a payment form if needed.
 	 *
 	 * @since 4.5.0
+	 * @since 4.17.9 A Stripe API error no longer causes a fatal error.
 	 *
 	 * @param \WP $wp WordPress request.
 	 * @return void
 	 */
 	public function parse_pretty_request( $wp ) {
 		// Check if this is a payment confirmation page with a failed payment.
-		$payment_confirmation_data = Payment_Confirmation\get_confirmation_data();
+		$payment_confirmation_data = Payment_Confirmation\get_current_confirmation_data();
 		if ( ! empty( $payment_confirmation_data ) ) {
 			$payment_intent = isset( $payment_confirmation_data['paymentintents'] )
 				? current( $payment_confirmation_data['paymentintents'] )
@@ -226,6 +227,7 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 	 *
 	 * @since 4.7.10
 	 * @since 4.17.4 Never redirect administration requests.
+	 * @since 4.17.9 A Stripe API error no longer causes a fatal error.
 	 *
 	 * @return void
 	 */
@@ -250,7 +252,7 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 			return;
 		}
 
-		$payment_confirmation_data = Payment_Confirmation\get_confirmation_data();
+		$payment_confirmation_data = Payment_Confirmation\get_current_confirmation_data();
 
 		if ( empty( $payment_confirmation_data ) ) {
 			return;
@@ -376,6 +378,7 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 	 * Outputs the payment page.
 	 *
 	 * @since 4.5.0
+	 * @since 4.17.9 A Stripe API error no longer causes a fatal error.
 	 *
 	 * @param int $form_id Payment forM ID.
 	 * @return void
@@ -450,7 +453,7 @@ class PaymentPageOutput implements SubscriberInterface, LicenseAwareInterface {
 		);
 
 		$is_confirmation = ! empty(
-			Payment_Confirmation\get_confirmation_data()
+			Payment_Confirmation\get_current_confirmation_data()
 		);
 
 		include_once SIMPLE_PAY_DIR . '/views/payment-page-output.php';

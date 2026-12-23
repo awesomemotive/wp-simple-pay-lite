@@ -142,6 +142,7 @@ export function allowMultipleLineItems() {
  * Enable/Disable one time payment methods based on multiple line item setting.
  *
  * @since 4.11.0
+ * @since 4.17.9 Keeps enabled payment methods in view under the Popular filter.
  * @param {HTMLElement} enableEl Enable/Disable multiple line item setting.
  * @return {void}
  */
@@ -154,6 +155,10 @@ export function enableDisableOneTimePaymentMethods( enableEl ) {
 	);
 
 	[ ...paymentMethods ].forEach( ( paymentMethod ) => {
+		const enableCheckbox = paymentMethod.querySelector(
+			'input.simpay-payment-method'
+		);
+
 		paymentMethod.style.display = getPaymentMethodDisplay(
 			JSON.parse( paymentMethod.dataset.paymentMethod ),
 			{
@@ -161,6 +166,7 @@ export function enableDisableOneTimePaymentMethods( enableEl ) {
 				multipleLineItems: enableEl.checked,
 				isSavedUnavailable:
 					undefined !== paymentMethod.dataset.savedUnavailable,
+				isEnabled: !! ( enableCheckbox && enableCheckbox.checked ),
 			}
 		);
 	} );

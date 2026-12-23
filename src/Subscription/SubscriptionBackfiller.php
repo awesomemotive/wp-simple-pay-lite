@@ -19,6 +19,8 @@ namespace SimplePay\Core\Subscription;
 
 use SimplePay\Core\API\Subscriptions;
 use SimplePay\Core\EventManagement\SubscriberInterface;
+use SimplePay\Core\License\LicenseAwareInterface;
+use SimplePay\Core\License\LicenseAwareTrait;
 use SimplePay\Core\Utils\CronLock;
 use SimplePay\Core\Utils\DebugLog;
 
@@ -26,8 +28,11 @@ use SimplePay\Core\Utils\DebugLog;
  * SubscriptionBackfiller class.
  *
  * @since 4.17.4
+ * @since 4.17.9 In Lite, runs a full pass again once a day.
  */
-class SubscriptionBackfiller implements SubscriberInterface {
+class SubscriptionBackfiller implements SubscriberInterface, LicenseAwareInterface {
+
+	use LicenseAwareTrait;
 
 	/**
 	 * Cron hook that advances the backfill by one page.
@@ -64,6 +69,24 @@ class SubscriptionBackfiller implements SubscriberInterface {
 	 * @var int
 	 */
 	const MAX_BACKOFF = 86400;
+
+	/**
+	 * How long Lite waits after a full pass before starting the next, in
+	 * seconds.
+	 *
+	 * Lite receives no webhooks, so renewals, cancellations and failed
+	 * payments only reach the local table when the backfill imports the
+	 * Subscription again.
+	 *
+	 * A pass reads every Subscription on the account, one page of
+	 * `BATCH_SIZE` per hourly run. On an account with more than about 2,400
+	 * Subscriptions a pass takes longer than this interval, so the next pass
+	 * starts as soon as one finishes and a status can lag by more than a day.
+	 *
+	 * @since 4.17.9
+	 * @var int
+	 */
+	const LITE_RESYNC_INTERVAL = 86400;
 
 	/**
 	 * Subscription observer.
@@ -128,7 +151,12 @@ class SubscriptionBackfiller implements SubscriberInterface {
 
 		// Already imported everything for this account and mode.
 		if ( ! empty( $state['complete'] ) ) {
-			return;
+			if ( ! $this->is_resync_due( $state ) ) {
+				return;
+			}
+
+			// Lite: start the next full pass to pick up status changes.
+			$this->restart();
 		}
 
 		// Backing off after consecutive failures.
@@ -158,8 +186,8 @@ class SubscriptionBackfiller implements SubscriberInterface {
 	 *
 	 * @since 4.17.4
 	 *
-	 * @param array{cursor?: string|null, complete?: bool, failures?: int, retry_after?: int, last_error?: string} $state      Backfill state.
-	 * @param string                                                                                               $secret_key Stripe secret key.
+	 * @param array{cursor?: string|null, complete?: bool, completed_at?: int, failures?: int, retry_after?: int, last_error?: string} $state      Backfill state.
+	 * @param string                                                                                                                   $secret_key Stripe secret key.
 	 * @return void
 	 */
 	private function run_batch( $state, $secret_key ) {
@@ -225,13 +253,38 @@ class SubscriptionBackfiller implements SubscriberInterface {
 		// recovers stops backing off.
 		$this->set_state(
 			array(
-				'cursor'      => $complete ? null : $last_id,
-				'complete'    => $complete,
-				'failures'    => 0,
-				'retry_after' => 0,
-				'last_error'  => '',
+				'cursor'       => $complete ? null : $last_id,
+				'complete'     => $complete,
+				'completed_at' => $complete ? time() : 0,
+				'failures'     => 0,
+				'retry_after'  => 0,
+				'last_error'   => '',
 			)
 		);
+	}
+
+	/**
+	 * Determines whether a completed backfill should run a full pass again.
+	 *
+	 * Only in Lite, which has no webhooks to keep statuses current. A pass
+	 * completed before 4.17.9 has no completion time and is due right away,
+	 * so sites that already finished their first pass catch up.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param array{completed_at?: int} $state Backfill state.
+	 * @return bool
+	 */
+	private function is_resync_due( $state ) {
+		if ( null === $this->license || ! $this->license->is_lite() ) {
+			return false;
+		}
+
+		if ( empty( $state['completed_at'] ) ) {
+			return true;
+		}
+
+		return time() - (int) $state['completed_at'] >= self::LITE_RESYNC_INTERVAL;
 	}
 
 	/**
@@ -332,7 +385,7 @@ class SubscriptionBackfiller implements SubscriberInterface {
 	 *
 	 * @since 4.17.4
 	 *
-	 * @return array{cursor?: string|null, complete?: bool, failures?: int, retry_after?: int, last_error?: string}
+	 * @return array{cursor?: string|null, complete?: bool, completed_at?: int, failures?: int, retry_after?: int, last_error?: string}
 	 */
 	private function get_state() {
 		$state = get_option( $this->get_state_key(), array() );
@@ -345,7 +398,7 @@ class SubscriptionBackfiller implements SubscriberInterface {
 	 *
 	 * @since 4.17.4
 	 *
-	 * @param array{cursor: string|null, complete: bool, failures?: int, retry_after?: int, last_error?: string} $state Backfill state.
+	 * @param array{cursor: string|null, complete: bool, completed_at?: int, failures?: int, retry_after?: int, last_error?: string} $state Backfill state.
 	 * @return void
 	 */
 	private function set_state( $state ) {

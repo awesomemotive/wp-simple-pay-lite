@@ -530,17 +530,23 @@ class Frontend {
 			$css .= ".simpay-checkout-form--overlay[data-form-id=\"{$form_id}\"] { padding: {$form_padding}px !important; }\n";
 		}
 
-		// Add form background color (input fields - text inputs only).
+		// Add form background color (input fields - text inputs and textareas).
 		$bg_color = Settings::get_setting( $form_id, 'background_color' );
 		if ( ! empty( $bg_color ) ) {
-			// Target only text input types (text, email, number, tel, password), NOT selects, checkboxes, or textareas.
+			// Re-sanitize at output time as defense-in-depth against
+			// legacy/imported postmeta that may have bypassed save-time sanitization.
+			$bg_color = self::sanitize_color_for_css( $bg_color );
+		}
+		if ( ! empty( $bg_color ) ) {
+			// Target text input types (text, email, number, tel, password) and textareas, NOT selects or checkboxes.
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='text'],\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='email'],\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='tel'],\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='number'],\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='password'],\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='url'],\n";
-			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='search'] { background-color: {$bg_color} !important; }\n";
+			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='search'],\n";
+			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] textarea { background-color: {$bg_color} !important; }\n";
 
 			$css .= "#simpay-form-{$form_id} input[type='text'],\n";
 			$css .= "#simpay-form-{$form_id} input[type='email'],\n";
@@ -548,7 +554,8 @@ class Frontend {
 			$css .= "#simpay-form-{$form_id} input[type='number'],\n";
 			$css .= "#simpay-form-{$form_id} input[type='password'],\n";
 			$css .= "#simpay-form-{$form_id} input[type='url'],\n";
-			$css .= "#simpay-form-{$form_id} input[type='search'] { background-color: {$bg_color} !important; }\n";
+			$css .= "#simpay-form-{$form_id} input[type='search'],\n";
+			$css .= "#simpay-form-{$form_id} textarea { background-color: {$bg_color} !important; }\n";
 
 			// Target Stripe Elements text inputs only (not selects or checkboxes).
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] .StripeElement .Input { background-color: {$bg_color} !important; }\n";
@@ -556,14 +563,12 @@ class Frontend {
 
 			// Explicitly ensure selects, checkboxes, and other non-text inputs don't get the background color.
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] select { background-color: transparent !important; }\n";
-			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] textarea { background-color: transparent !important; }\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='checkbox'] { background-color: transparent !important; }\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] input[type='radio'] { background-color: transparent !important; }\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] .StripeElement .p-Select-select { background-color: transparent !important; }\n";
 			$css .= ".simpay-form-wrap[data-form-id=\"{$form_id}\"] .StripeElement .CheckboxInput { background-color: transparent !important; }\n";
 
 			$css .= "#simpay-form-{$form_id} select { background-color: transparent !important; }\n";
-			$css .= "#simpay-form-{$form_id} textarea { background-color: transparent !important; }\n";
 			$css .= "#simpay-form-{$form_id} input[type='checkbox'] { background-color: transparent !important; }\n";
 			$css .= "#simpay-form-{$form_id} input[type='radio'] { background-color: transparent !important; }\n";
 		}

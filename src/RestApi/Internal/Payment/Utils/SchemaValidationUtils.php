@@ -369,6 +369,7 @@ class SchemaValidationUtils {
 	 * Determines if the REST API request contains all required fields.
 	 *
 	 * @since 4.7.0
+	 * @since 4.17.9 Skips required fields hidden by conditional logic.
 	 *
 	 * @param array<string, string|array<string, string>> $value The `form_values` parameter value.
 	 * @param \WP_REST_Request                            $request The payment request.
@@ -410,6 +411,21 @@ class SchemaValidationUtils {
 			foreach ( $custom_field_types as $field ) {
 				/** @var array<string, string> $field */
 				if ( ! in_array( $custom_field_type, $always_required, true ) && ! isset( $field['required'] ) ) {
+					continue;
+				}
+
+				// A field hidden by conditional logic is not submitted, so it
+				// cannot be required. Email and Address are always enforced.
+				if (
+					! in_array( $custom_field_type, $always_required, true ) &&
+					ConditionalLogicUtils::is_field_hidden(
+						$field,
+						$custom_field_type,
+						$custom_fields,
+						$form,
+						$form_values
+					)
+				) {
 					continue;
 				}
 

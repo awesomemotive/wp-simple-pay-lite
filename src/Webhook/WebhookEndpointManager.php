@@ -195,12 +195,19 @@ class WebhookEndpointManager {
 	 * Persists a Stripe webhook endpoint's information.
 	 *
 	 * @since 4.4.2
+	 * @since 4.17.9 Keeps the saved signing secret when the same endpoint is updated.
 	 *
 	 * @param \SimplePay\Vendor\Stripe\WebhookEndpoint $endpoint Webhook endpoint to persist.
 	 * @return void
 	 */
 	private function persist( $endpoint ) {
 		$prefix = simpay_is_test_mode() ? 'test' : 'live';
+
+		/** @var string $previous_endpoint_id */
+		$previous_endpoint_id = simpay_get_setting(
+			"{$prefix}_webhook_endpoint_id",
+			''
+		);
 
 		simpay_update_setting(
 			"{$prefix}_webhook_endpoint_id",
@@ -217,15 +224,19 @@ class WebhookEndpointManager {
 			$endpoint->url
 		);
 
-		// Secret is only returned on initial creation.
+		// Stripe returns the secret only when the endpoint is created.
 		if ( isset( $endpoint->secret ) ) {
 			simpay_update_setting(
 				"{$prefix}_webhook_endpoint_secret",
 				$endpoint->secret
 			);
 
-			// Clear out from a previous connection.
-		} else {
+			// A different endpoint than the saved one (e.g. an existing one
+			// reused after reconnecting): the saved secret belongs to the old
+			// endpoint, so clear it. Updating the saved endpoint (URL or event
+			// changes) keeps its secret, which Stripe does not send again.
+			// See https://github.com/awesomemotive/wp-simple-pay-pro/issues/3604.
+		} elseif ( (string) $previous_endpoint_id !== (string) $endpoint->id ) {
 			simpay_update_setting(
 				"{$prefix}_webhook_endpoint_secret",
 				''

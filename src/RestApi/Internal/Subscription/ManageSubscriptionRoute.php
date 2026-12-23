@@ -27,7 +27,7 @@ use WP_REST_Server;
  * are a Pro feature, registered from `includes/pro/rest-api/subscription-pause.php`.
  *
  * @since 4.17.8
- * @since {next} Pause and resume moved to Pro.
+ * @since 4.17.9 Pause and resume moved to Pro.
  */
 class ManageSubscriptionRoute implements SubscriberInterface {
 
@@ -54,7 +54,7 @@ class ManageSubscriptionRoute implements SubscriberInterface {
 	 * `includes/pro/rest-api/subscription-pause.php`.
 	 *
 	 * @since 4.17.8
-	 * @since {next} Pause and resume moved to Pro.
+	 * @since 4.17.9 Pause and resume moved to Pro.
 	 *
 	 * @return void
 	 */
@@ -192,7 +192,7 @@ class ManageSubscriptionRoute implements SubscriberInterface {
 	/**
 	 * Returns the arguments shared by the subscription management routes.
 	 *
-	 * @since {next}
+	 * @since 4.17.9
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -222,7 +222,7 @@ class ManageSubscriptionRoute implements SubscriberInterface {
 	 * some sites keep their keys.
 	 *
 	 * @since 4.17.8
-	 * @since {next} Public and static, so the Pro pause routes can use it.
+	 * @since 4.17.9 Public and static, so the Pro pause routes can use it.
 	 *
 	 * @param \WP_REST_Request $request The route request.
 	 * @throws \Exception If there is no secret key for the payment mode.

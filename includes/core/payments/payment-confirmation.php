@@ -12,6 +12,11 @@ namespace SimplePay\Core\Payments\Payment_Confirmation;
 
 use SimplePay\Core\API;
 use SimplePay\Core\Emails;
+use SimplePay\Core\Utils\DebugLog;
+use SimplePay\Vendor\Stripe\Customer;
+use SimplePay\Vendor\Stripe\Exception\InvalidArgumentException;
+use SimplePay\Vendor\Stripe\Exception\InvalidRequestException;
+use SimplePay\Vendor\Stripe\Exception\RateLimitException;
 use SimplePay\Vendor\Stripe\Stripe;
 
 // Exit if accessed directly.
@@ -191,10 +196,17 @@ function get_receipt_viewed_marker_key( $object_id ) {
  *
  * @since 3.6.6
  * @since 4.0.0 Allow a Payment Form ID to be explicitely set.
+ * @since 4.17.9 Returns no data when the Customer or Checkout Session can't be
+ *               found, or the Checkout Session has no Customer. Other Stripe
+ *               API errors are still thrown: use `get_current_confirmation_data()`
+ *               where they must not be.
  *
  * @param bool|string $customer_id Customer ID to retrieve. Default false.
  * @param bool|string $session_id Session ID to retrieve. Default false.
  * @param bool|int    $form_id Form ID. Default false.
+ * @throws RateLimitException If Stripe rate limits a request. Other Stripe API
+ *                            errors, except an unknown or invalid ID, are
+ *                            thrown as well.
  * @return array {
  *   Contextual information about this payment confirmation.
  *
@@ -256,46 +268,79 @@ function get_confirmation_data( $customer_id = false, $session_id = false, $form
 	$is_cache = ! isset( $_GET['subscription_key'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 	// Using the available identifier, find the relevant customer.
-	if ( $session_id ) {
-		$session = API\CheckoutSessions\retrieve(
-			array(
-				'id'     => $session_id,
-				'expand' => array(
-					'customer',
-					'line_items',
+	//
+	// The IDs come from the URL, so they may not exist (or not in this
+	// Stripe account or mode). Stripe rejects them with an invalid request
+	// error, which means there is no payment to confirm. Other errors (rate
+	// limits, outages) are left to the caller: a webhook should fail so
+	// Stripe retries it.
+	try {
+		if ( $session_id ) {
+			$session = API\CheckoutSessions\retrieve(
+				array(
+					'id'     => $session_id,
+					'expand' => array(
+						'customer',
+						'line_items',
+					),
 				),
-			),
-			$form->get_api_request_args(),
-			array(
-				'cached' => $is_cache,
+				$form->get_api_request_args(),
+				array(
+					'cached' => $is_cache,
+				)
+			);
+
+			$payment_confirmation_data['checkout_session'] = $session;
+
+			$customer = $session->customer;
+		} else {
+			$customer = API\Customers\retrieve(
+				array(
+					'id' => $customer_id,
+				),
+				$form->get_api_request_args(),
+				array(
+					'cached' => $is_cache,
+				)
+			);
+		}
+	} catch ( RateLimitException $e ) {
+		// Extends InvalidRequestException, but the ID may well exist.
+		throw $e;
+	} catch ( InvalidRequestException $e ) {
+		log_missing_confirmation_record( $e->getMessage() );
+
+		return array();
+	} catch ( InvalidArgumentException $e ) {
+		log_missing_confirmation_record( $e->getMessage() );
+
+		return array();
+	}
+
+	// A Checkout Session can be created without a Customer, e.g. in payment
+	// mode. The payment can't be looked up, so there is nothing to confirm.
+	if ( ! $customer instanceof Customer ) {
+		log_missing_confirmation_record(
+			sprintf(
+				'No Customer found for %s.',
+				$session_id ? $session_id : $customer_id
 			)
 		);
 
-		$payment_confirmation_data['checkout_session'] = $session;
-
-		$customer = $session->customer;
-	} else {
-		$customer = API\Customers\retrieve(
-			array(
-				'id' => $customer_id,
-			),
-			$form->get_api_request_args(),
-			array(
-				'cached' => $is_cache,
-			)
-		);
+		return array();
 	}
 
-	if ( $customer ) {
-		$payment_confirmation_data['customer'] = $customer;
-	}
+	$payment_confirmation_data['customer'] = $customer;
 
 	// Retrieve the PaymentIntent the Customer is linked to.
 	$paymentintents = API\PaymentIntents\all(
-		apply_filters( 'simpay_get_confirmation_data_payment_intent_args', array(
-			'customer' => $customer->id,
-			'limit'    => 1
-		) ),
+		apply_filters(
+			'simpay_get_confirmation_data_payment_intent_args',
+			array(
+				'customer' => $customer->id,
+				'limit'    => 1,
+			)
+		),
 		$form->get_api_request_args(),
 		array(
 			'cached' => $is_cache,
@@ -316,6 +361,47 @@ function get_confirmation_data( $customer_id = false, $session_id = false, $form
 	$payment_confirmation_data = apply_filters( 'simpay_payment_confirmation_data', $payment_confirmation_data );
 
 	return $payment_confirmation_data;
+}
+
+/**
+ * Retrieves the payment confirmation data for the current request (the IDs in
+ * the URL), without throwing.
+ *
+ * The data is read while WordPress loads (e.g. on `init` and `parse_request`),
+ * where an uncaught Stripe API error shows WordPress's critical error page.
+ * Any error is logged and treated as "no payment confirmation data", so the
+ * page shows its normal "no payment record" state.
+ *
+ * @since 4.17.9
+ *
+ * @return array Payment confirmation data (see `get_confirmation_data()`), or
+ *               an empty array.
+ */
+function get_current_confirmation_data() {
+	try {
+		return get_confirmation_data();
+	} catch ( \Exception $e ) {
+		log_missing_confirmation_record( $e->getMessage() );
+
+		return array();
+	}
+}
+
+/**
+ * Logs why the payment confirmation data could not be retrieved.
+ *
+ * @since 4.17.9
+ *
+ * @param string $reason Reason, e.g. a Stripe API error message.
+ * @return void
+ */
+function log_missing_confirmation_record( $reason ) {
+	DebugLog::log(
+		sprintf(
+			'Unable to retrieve the payment confirmation data: %s',
+			$reason
+		)
+	);
 }
 
 /**

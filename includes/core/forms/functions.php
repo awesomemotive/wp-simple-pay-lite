@@ -452,6 +452,34 @@ function simpay_payment_form_ensure_address_and_total_fields(
 }
 
 /**
+ * Returns the position a payment form field is displayed at.
+ *
+ * Matches the order the front end outputs fields in
+ * (`SimplePay\Core\Post_Types\Simple_Pay\Edit_Form\get_custom_fields_flat()`):
+ * the Payment and Checkout buttons come last, and a field without a saved
+ * `order` (one added automatically, before the form is saved in the builder)
+ * takes its field type's position.
+ *
+ * @since 4.17.9
+ *
+ * @param string               $type       Field type.
+ * @param array<string, mixed> $field      Field settings.
+ * @param int                  $type_index Position of the field type in the saved fields.
+ * @return float
+ */
+function simpay_payment_form_get_field_display_order( $type, $field, $type_index ) {
+	if ( in_array( (string) $type, array( 'payment_button', 'checkout_button' ), true ) ) {
+		return 9999.0;
+	}
+
+	if ( isset( $field['order'] ) && is_scalar( $field['order'] ) ) {
+		return floatval( $field['order'] );
+	}
+
+	return (float) $type_index;
+}
+
+/**
  * Returns the next free field ID for a field added to a payment form.
  *
  * Fields are keyed by type, so the number of field types is not the number
@@ -490,6 +518,212 @@ function simpay_payment_form_get_next_field_uid( $fields ) {
 	}
 
 	return $next;
+}
+
+/**
+ * Gives every payment form field a unique, non-zero ID.
+ *
+ * Before 4.17.7 a field added automatically (such as a required Price
+ * Selector) could take an ID another field already used. Two fields with the
+ * same ID collapse into one in the conditional logic field list, so one of
+ * them can no longer be picked as a rule's source (#3630).
+ *
+ * In each group of fields that share an ID, one field keeps it and the others
+ * get the next free IDs. The field that keeps it is the first, in display
+ * order, whose input name is built from its ID (so its saved metadata key does
+ * not change), or else the first field. Fields with a missing, empty, or zero
+ * ID also get a new one. Non-numeric IDs are left as they are.
+ *
+ * A conditional logic rule that pointed at a shared ID keeps pointing at the
+ * field it was evaluated against, the first one in display order (as the
+ * front end reads it), whichever ID that field ends up with. If the rule's
+ * operator does not fit that field, the rule follows the next field it fits
+ * (e.g. a "Price equals" rule follows the Price Selector). If no field in the
+ * group fits the operator (or the operator is unknown), the rule is left as it
+ * is, so it points at whichever field kept the shared ID.
+ *
+ * Running the repair again on its own result changes nothing.
+ *
+ * @since 4.17.9
+ *
+ * @param mixed $fields Payment form custom fields, keyed by field type.
+ * @return mixed The repaired fields, or the value as given if it is not an array.
+ */
+function simpay_payment_form_repair_field_uids( $fields ) {
+	if ( ! is_array( $fields ) ) {
+		return $fields;
+	}
+
+	// Field types whose input name falls back to `simpay-form-{id}-field-{uid}`.
+	// Not Custom Amount: its input is always `simpay_custom_price_amount`, so
+	// keeping the shared ID on it would renumber a field whose name uses it.
+	$uid_keyed_types = array(
+		'text',
+		'dropdown',
+		'radio',
+		'checkbox',
+		'number',
+		'date',
+		'hidden',
+		'file_upload',
+	);
+
+	// List the fields in display order.
+	$refs       = array();
+	$type_index = -1;
+
+	foreach ( $fields as $type => $type_fields ) {
+		++$type_index;
+
+		if ( ! is_array( $type_fields ) ) {
+			continue;
+		}
+
+		foreach ( $type_fields as $key => $field ) {
+			if ( ! is_array( $field ) ) {
+				continue;
+			}
+
+			$refs[] = array(
+				'type'  => (string) $type,
+				'key'   => $key,
+				'order' => simpay_payment_form_get_field_display_order( $type, $field, $type_index ),
+				'index' => count( $refs ),
+			);
+		}
+	}
+
+	usort(
+		$refs,
+		function ( $a, $b ) {
+			if ( $a['order'] === $b['order'] ) {
+				return $a['index'] - $b['index'];
+			}
+
+			return $a['order'] < $b['order'] ? -1 : 1;
+		}
+	);
+
+	// Group the fields by ID.
+	$groups  = array();
+	$missing = array();
+
+	foreach ( $refs as $ref ) {
+		$field = $fields[ $ref['type'] ][ $ref['key'] ];
+		$uid   = isset( $field['uid'] ) ? $field['uid'] : '';
+
+		if ( '' === $uid || ( is_numeric( $uid ) && (int) $uid < 1 ) ) {
+			$missing[] = $ref;
+			continue;
+		}
+
+		if ( ! is_numeric( $uid ) ) {
+			continue;
+		}
+
+		$groups[ (string) (int) $uid ][] = $ref;
+	}
+
+	$next = max( 1, simpay_payment_form_get_next_field_uid( $fields ) );
+
+	// The fields that shared each ID, in display order, with their new IDs.
+	$shared = array();
+
+	foreach ( $groups as $uid => $group ) {
+		if ( count( $group ) < 2 ) {
+			continue;
+		}
+
+		$keeper = 0;
+
+		foreach ( $group as $i => $ref ) {
+			$field = $fields[ $ref['type'] ][ $ref['key'] ];
+
+			if ( in_array( $ref['type'], $uid_keyed_types, true ) && empty( $field['metadata'] ) ) {
+				$keeper = $i;
+				break;
+			}
+		}
+
+		foreach ( $group as $i => $ref ) {
+			$new_uid = (string) $uid;
+
+			if ( $i !== $keeper ) {
+				$new_uid = (string) $next;
+				++$next;
+
+				$fields[ $ref['type'] ][ $ref['key'] ]['uid'] = $new_uid;
+			}
+
+			$shared[ $uid ][] = array(
+				'type' => $ref['type'],
+				'uid'  => $new_uid,
+			);
+		}
+	}
+
+	foreach ( $missing as $ref ) {
+		$fields[ $ref['type'] ][ $ref['key'] ]['uid'] = (string) $next;
+		++$next;
+	}
+
+	// Without Pro there is no conditional logic to update.
+	if (
+		empty( $shared ) ||
+		! function_exists( '\SimplePay\Pro\Post_Types\Simple_Pay\Util\get_conditional_logic_operators_by_type' )
+	) {
+		return $fields;
+	}
+
+	$operators = \SimplePay\Pro\Post_Types\Simple_Pay\Util\get_conditional_logic_operators_by_type();
+
+	$supports = function ( $type, $operator ) use ( $operators ) {
+		return isset( $operators[ $type ] ) && in_array( $operator, $operators[ $type ], true );
+	};
+
+	foreach ( $fields as $type => $type_fields ) {
+		if ( ! is_array( $type_fields ) ) {
+			continue;
+		}
+
+		foreach ( $type_fields as $key => $field ) {
+			if (
+				! is_array( $field ) ||
+				! isset( $field['conditional_logic']['rules'] ) ||
+				! is_array( $field['conditional_logic']['rules'] )
+			) {
+				continue;
+			}
+
+			foreach ( $field['conditional_logic']['rules'] as $rule_key => $rule ) {
+				if ( ! is_array( $rule ) || ! isset( $rule['field'] ) || ! is_numeric( $rule['field'] ) ) {
+					continue;
+				}
+
+				$rule_uid = (string) (int) $rule['field'];
+
+				if ( ! isset( $shared[ $rule_uid ] ) ) {
+					continue;
+				}
+
+				$operator = isset( $rule['operator'] ) ? $rule['operator'] : 'equals';
+
+				// The front end and the builder read the first field with a
+				// shared ID, so the rule keeps pointing at that field. If the
+				// rule's operator does not fit it, the rule follows the next
+				// field that it fits (e.g. "Price equals" follows the Price
+				// Selector). If no field fits, the rule is left as it is.
+				foreach ( $shared[ $rule_uid ] as $shared_field ) {
+					if ( $supports( $shared_field['type'], $operator ) ) {
+						$fields[ $type ][ $key ]['conditional_logic']['rules'][ $rule_key ]['field'] = $shared_field['uid'];
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	return $fields;
 }
 
 /**

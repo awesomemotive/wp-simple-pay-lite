@@ -126,7 +126,12 @@ class PaymentInfoReport implements SubscriberInterface {
 	/**
 	 * Returns the transaction data for the report.
 	 *
+	 * The payment method breakdown counts the same charges as gross volume
+	 * ({@see ReportTrait::get_gross_volume_statuses()}), so a refunded charge
+	 * is not dropped from it. The status breakdown counts every status.
+	 *
 	 * @since 4.6.7
+	 * @since 4.17.9 Counts refunded charges in the payment method breakdown.
 	 *
 	 * @param string                           $column Column to group by.
 	 * @param \SimplePay\Core\Report\DateRange $range Report date range.
@@ -136,7 +141,9 @@ class PaymentInfoReport implements SubscriberInterface {
 	private function get_grouped_results( $column, $range, $currency ) {
 		global $wpdb;
 
-		$status = 'status' === $column ? '' : "AND status = 'succeeded'";
+		$status = 'status' === $column
+			? ''
+			: 'AND ' . $this->get_gross_volume_status_sql();
 
 		return $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->prepare(
@@ -161,14 +168,14 @@ class PaymentInfoReport implements SubscriberInterface {
 	private function format_payment_method_types( $payment_method_types ) {
 		$total = array_reduce(
 			$payment_method_types,
-			function( $total, $payment_method_type ) {
+			function ( $total, $payment_method_type ) {
 				return $total + (int) $payment_method_type->count;
 			},
 			0
 		);
 
 		$payment_method_types = array_map(
-			function( $payment_method_type ) use ( $total ) {
+			function ( $payment_method_type ) use ( $total ) {
 				$count = (int) $payment_method_type->count;
 				$type  = $payment_method_type->payment_method_type;
 
@@ -196,13 +203,34 @@ class PaymentInfoReport implements SubscriberInterface {
 	/**
 	 * Formats the payment statuses for the report.
 	 *
+	 * A refunded charge succeeded before it was refunded, so every status that
+	 * counts toward gross volume is shown as succeeded.
+	 *
 	 * @since 4.6.7
+	 * @since 4.17.9 Counts refunded charges as succeeded, not incomplete.
 	 *
 	 * @param array<\stdClass> $payment_statuses Payment statuses.
 	 * @return array<array<string, float|string>>
 	 */
 	private function format_payment_statuses( $payment_statuses ) {
-		// First, merge any statuses that are not succeeded or failed in to the incomplete status.
+		// First, merge the gross volume statuses in to the succeeded status.
+		$succeeded = null;
+
+		foreach ( $this->get_gross_volume_statuses() as $status ) {
+			if ( isset( $payment_statuses[ $status ] ) ) {
+				$succeeded = (int) $succeeded + (int) $payment_statuses[ $status ]->count;
+				unset( $payment_statuses[ $status ] );
+			}
+		}
+
+		if ( null !== $succeeded ) {
+			$payment_statuses['succeeded'] = (object) array(
+				'status' => 'succeeded',
+				'count'  => $succeeded,
+			);
+		}
+
+		// Then merge any statuses that are not succeeded or failed in to the incomplete status.
 		$keep = array();
 
 		foreach ( array( 'succeeded', 'failed', 'incomplete' ) as $status ) {
@@ -218,7 +246,7 @@ class PaymentInfoReport implements SubscriberInterface {
 				'status' => 'incomplete',
 				'count'  => array_reduce(
 					$payment_statuses,
-					function( $total, $payment_status ) {
+					function ( $total, $payment_status ) {
 						return $total + (int) $payment_status->count;
 					},
 					isset( $keep['incomplete'] ) ? (int) $keep['incomplete']->count : 0
@@ -232,14 +260,14 @@ class PaymentInfoReport implements SubscriberInterface {
 
 		$total = array_reduce(
 			$payment_statuses,
-			function( $total, $payment_status ) {
+			function ( $total, $payment_status ) {
 				return $total + (int) $payment_status->count;
 			},
 			0
 		);
 
 		$payment_statuses = array_map(
-			function( $payment_status ) use ( $total ) {
+			function ( $payment_status ) use ( $total ) {
 				$count  = (int) $payment_status->count;
 				$status = $payment_status->status;
 

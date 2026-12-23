@@ -67,8 +67,10 @@ class TransactionsListTable extends WP_List_Table {
 	 *   is first recorded as `object = 'checkout_session'` with zero totals and
 	 *   an `open` status, then rewritten to the resulting `payment_intent` (or
 	 *   `setup_intent`) by `TransactionObserver::update_on_checkout_session()`
-	 *   once `checkout.session.completed` arrives -- in Lite, by
-	 *   `update_on_checkout_session_lite()` when the receipt is viewed. Rows
+	 *   once `checkout.session.completed` arrives, or by
+	 *   `TransactionObserver::update_on_checkout_session_confirmation()` when
+	 *   the receipt is viewed, whichever comes first. The receipt path runs
+	 *   in Lite and Pro; Lite has no webhooks, so there it is always used. Rows
 	 *   left as `checkout_session` are therefore sessions that were never
 	 *   completed, which are not payments and are excluded deliberately.
 	 *

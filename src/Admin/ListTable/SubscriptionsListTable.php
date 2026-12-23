@@ -648,7 +648,7 @@ class SubscriptionsListTable extends WP_List_Table {
 	 * the `wpsp/__internal__/subscription/pause|resume` REST routes.
 	 *
 	 * @since 4.17.8
-	 * @since {next} Opens the upgrade modal in Lite.
+	 * @since 4.17.9 Opens the upgrade modal in Lite.
 	 *
 	 * @param Subscription_Row $item Subscription row.
 	 * @return string

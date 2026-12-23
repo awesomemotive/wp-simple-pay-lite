@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T14:03:00+00:00\n"
-"Project-Id-Version: WP Simple Pay Lite 4.17.8\n"
+"POT-Creation-Date: 2026-12-23T12:48:17+00:00\n"
+"Project-Id-Version: WP Simple Pay Lite 4.17.9\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-simple-pay-lite\n"
 "X-Domain: stripe\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -609,72 +609,72 @@ msgstr ""
 msgid "Address field is required, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:539
-#: includes/core/forms/functions.php:699
-#: includes/core/forms/functions.php:733
+#: includes/core/forms/functions.php:773
+#: includes/core/forms/functions.php:933
+#: includes/core/forms/functions.php:967
 msgid "Payment Button field is required, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:554
-#: includes/core/forms/functions.php:625
+#: includes/core/forms/functions.php:788
+#: includes/core/forms/functions.php:859
 msgid "Customer Email field is required, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:575
+#: includes/core/forms/functions.php:809
 msgid "The coupon field has been removed since you selected Off-site Stripe Checkout. "
 msgstr ""
 
-#: includes/core/forms/functions.php:609
+#: includes/core/forms/functions.php:843
 msgid "Customer Name field is required for one or more payment methods, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:667
+#: includes/core/forms/functions.php:901
 msgid "Payment Methods is required, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:683
+#: includes/core/forms/functions.php:917
 msgid "Checkout Button field is required, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:708
+#: includes/core/forms/functions.php:942
 msgid "Payment Button has been removed from the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:756
+#: includes/core/forms/functions.php:990
 msgid "Price Selector is required, and has been added to the payment form. "
 msgstr ""
 
-#: includes/core/forms/functions.php:763
+#: includes/core/forms/functions.php:997
 msgid "Custom Amount Input has been removed from the payment form. This field is automatically displayed with multiple line items."
 msgstr ""
 
-#: includes/core/forms/functions.php:768
+#: includes/core/forms/functions.php:1002
 msgid "Recurring Amount Toggle has been removed from the payment form. This field is automatically displayed with multiple line items."
 msgstr ""
 
-#: includes/core/forms/functions.php:775
-#: includes/core/forms/functions.php:786
+#: includes/core/forms/functions.php:1009
+#: includes/core/forms/functions.php:1020
 msgid "Quantity Input has been removed from the payment form. This field is automatically displayed with multiple line items."
 msgstr ""
 
-#: includes/core/forms/functions.php:803
+#: includes/core/forms/functions.php:1037
 msgid "The Custom Amount Input field is required because you have set a custom amount on your price list, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:812
+#: includes/core/forms/functions.php:1046
 msgid "Custom Amount Input has been removed from the payment form. A price option that allows user-defined amounts is required. "
 msgstr ""
 
-#: includes/core/forms/functions.php:830
+#: includes/core/forms/functions.php:1064
 msgid "Recurring Amount Toggle is required, and has been added to the payment form."
 msgstr ""
 
-#: includes/core/forms/functions.php:842
+#: includes/core/forms/functions.php:1076
 msgid "Recurring Amount Toggle has been removed from the payment form. An optionally recurring price option is required."
 msgstr ""
 
-#: includes/core/forms/functions.php:854
-#: includes/core/forms/functions.php:871
+#: includes/core/forms/functions.php:1088
+#: includes/core/forms/functions.php:1105
 msgid "Coupon field has been removed from the payment form because it is incompatible with Fee Recovery."
 msgstr ""
 
@@ -795,7 +795,7 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:90
 #: includes/core/post-types/simple-pay/list-table.php:222
 #: src/Admin/ListTable/SubscriptionsListTable.php:460
-#: src/Admin/ListTable/TransactionsListTable.php:530
+#: src/Admin/ListTable/TransactionsListTable.php:532
 #: src/Admin/SiteHealth/SiteHealthDebugInformation.php:168
 #: src/AdminBar/AdminBarSubscriber.php:128
 #: views/admin-page-subscription-detail.php:134
@@ -10583,35 +10583,35 @@ msgid "Available smart tags:"
 msgstr ""
 
 #. translators: %1$s Stripe object ID. %2$s Error message.
-#: includes/core/payments/payment-confirmation.php:139
+#: includes/core/payments/payment-confirmation.php:144
 #, php-format
 msgid "Unable to mark the payment receipt for \"%1$s\" as viewed, so the simpay_payment_receipt_viewed action did not run. It will be retried on the next view: %2$s"
 msgstr ""
 
 #. translators: %s: Total amount
-#: includes/core/payments/payment-confirmation.php:347
+#: includes/core/payments/payment-confirmation.php:433
 #, php-format
 msgid "Thank you. Your payment of %s has been received. Please check your email for additional information."
 msgstr ""
 
 #. translators: %s: Total amount
-#: includes/core/payments/payment-confirmation.php:353
+#: includes/core/payments/payment-confirmation.php:439
 #, php-format
 msgid "Thank you. Your payment of %s has been received."
 msgstr ""
 
-#: includes/core/payments/payment-confirmation.php:419
+#: includes/core/payments/payment-confirmation.php:505
 msgid "Unable to locate payment record."
 msgstr ""
 
 #. translators: %1$s: Total amount, %2$s: Recurring amount, %3$s: Next invoice date
-#: includes/core/payments/payment-confirmation.php:450
+#: includes/core/payments/payment-confirmation.php:536
 #, php-format
 msgid "Thank you. Your payment of %1$s has been received and your subscription has been activated. You will be charged %2$s from %3$s. Please check your email for additional information."
 msgstr ""
 
 #. translators: %1$s: Total amount, %2$s: Recurring amount, %3$s: Next invoice date
-#: includes/core/payments/payment-confirmation.php:458
+#: includes/core/payments/payment-confirmation.php:544
 #, php-format
 msgid "Thank you. Your payment of %1$s has been received and your subscription has been activated. You will be charged %2$s from %3$s."
 msgstr ""
@@ -10883,7 +10883,7 @@ msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-custom-fields.php:180
 #: src/Admin/ListTable/SubscriptionsListTable.php:92
-#: src/Admin/ListTable/TransactionsListTable.php:126
+#: src/Admin/ListTable/TransactionsListTable.php:128
 msgid "Date"
 msgstr ""
 
@@ -10986,7 +10986,7 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:91
 #: includes/core/post-types/simple-pay/list-table.php:218
 #: src/Admin/ListTable/SubscriptionsListTable.php:457
-#: src/Admin/ListTable/TransactionsListTable.php:527
+#: src/Admin/ListTable/TransactionsListTable.php:529
 #: src/Admin/SiteHealth/SiteHealthDebugInformation.php:169
 msgid "Live Mode"
 msgstr ""
@@ -11039,7 +11039,7 @@ msgid "Already purchased?"
 msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:334
-#: src/RestApi/Internal/Report/PaymentInfoReport.php:288
+#: src/RestApi/Internal/Report/PaymentInfoReport.php:316
 msgid "Card"
 msgstr ""
 
@@ -11085,7 +11085,7 @@ msgstr ""
 
 #: includes/core/post-types/simple-pay/edit-form-payment-options.php:542
 #: src/Admin/ListTable/SubscriptionsListTable.php:209
-#: src/Admin/ListTable/TransactionsListTable.php:277
+#: src/Admin/ListTable/TransactionsListTable.php:279
 msgid "All"
 msgstr ""
 
@@ -11235,7 +11235,7 @@ msgstr ""
 #: includes/core/post-types/simple-pay/edit-form-payment-options/price-option/trait-amount.php:38
 #: src/Admin/FormBuilder/FormStyle/AdminUI.php:364
 #: src/Admin/ListTable/SubscriptionsListTable.php:95
-#: src/Admin/ListTable/TransactionsListTable.php:129
+#: src/Admin/ListTable/TransactionsListTable.php:131
 #: views/admin-page-subscription-detail.php:165
 #: views/smart-tag-receipt.php:45
 msgid "Amount"
@@ -12343,7 +12343,7 @@ msgstr ""
 
 #: includes/core/rest-api/class-controller.php:104
 #: src/RestApi/Internal/Form/FormDataRoute.php:124
-#: src/RestApi/Internal/Payment/LitePaymentCreateRoute.php:73
+#: src/RestApi/Internal/Payment/LitePaymentCreateRoute.php:81
 msgid "Sorry, you have made too many requests. Please try again later."
 msgstr ""
 
@@ -13112,7 +13112,7 @@ msgstr ""
 
 #: src/Admin/FormBuilder/FormStyle/AdminUI.php:420
 #: src/Admin/ListTable/SubscriptionsListTable.php:94
-#: src/Admin/ListTable/TransactionsListTable.php:128
+#: src/Admin/ListTable/TransactionsListTable.php:130
 #: views/admin-page-subscription-detail.php:326
 #: views/admin-page-transaction-detail.php:441
 msgid "Form"
@@ -13500,19 +13500,19 @@ msgid "All Templates"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:91
-#: src/Admin/ListTable/TransactionsListTable.php:125
+#: src/Admin/ListTable/TransactionsListTable.php:127
 msgid "ID"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:93
-#: src/Admin/ListTable/TransactionsListTable.php:127
+#: src/Admin/ListTable/TransactionsListTable.php:129
 #: views/admin-page-subscription-detail.php:295
 #: views/admin-page-transaction-detail.php:394
 msgid "Customer"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:96
-#: src/Admin/ListTable/TransactionsListTable.php:130
+#: src/Admin/ListTable/TransactionsListTable.php:132
 #: views/admin-page-subscription-detail.php:232
 #: views/admin-page-transaction-detail.php:372
 msgid "Status"
@@ -13526,42 +13526,42 @@ msgstr ""
 #. translators: %d Payment form ID.
 #: src/Admin/ListTable/SubscriptionsListTable.php:386
 #: src/Admin/ListTable/SubscriptionsListTable.php:428
-#: src/Admin/ListTable/TransactionsListTable.php:450
-#: src/Admin/ListTable/TransactionsListTable.php:497
+#: src/Admin/ListTable/TransactionsListTable.php:452
+#: src/Admin/ListTable/TransactionsListTable.php:499
 #, php-format
 msgid "Payment Form #%d"
 msgstr ""
 
 #. translators: %1$s Payment form name. %2$d Payment form ID.
 #: src/Admin/ListTable/SubscriptionsListTable.php:397
-#: src/Admin/ListTable/TransactionsListTable.php:464
+#: src/Admin/ListTable/TransactionsListTable.php:466
 #, php-format
 msgid "%1$s (#%2$d)"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:453
-#: src/Admin/ListTable/TransactionsListTable.php:523
+#: src/Admin/ListTable/TransactionsListTable.php:525
 msgid "Filter by payment mode"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:466
-#: src/Admin/ListTable/TransactionsListTable.php:536
+#: src/Admin/ListTable/TransactionsListTable.php:538
 msgid "Filter by payment form"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:469
-#: src/Admin/ListTable/TransactionsListTable.php:539
+#: src/Admin/ListTable/TransactionsListTable.php:541
 #: src/AdminBar/AdminBarSubscriber.php:167
 msgid "All Forms"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:480
-#: src/Admin/ListTable/TransactionsListTable.php:550
+#: src/Admin/ListTable/TransactionsListTable.php:552
 msgid "Filter"
 msgstr ""
 
 #: src/Admin/ListTable/SubscriptionsListTable.php:620
-#: src/Admin/ListTable/TransactionsListTable.php:743
+#: src/Admin/ListTable/TransactionsListTable.php:745
 msgid "View"
 msgstr ""
 
@@ -13637,30 +13637,30 @@ msgstr ""
 msgid "No subscriptions found."
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:158
+#: src/Admin/ListTable/TransactionsListTable.php:160
 msgid "Export to CSV"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:278
-#: src/Admin/ListTable/TransactionsListTable.php:914
+#: src/Admin/ListTable/TransactionsListTable.php:280
+#: src/Admin/ListTable/TransactionsListTable.php:916
 #: src/RestApi/Internal/Report/LatestPaymentsReport.php:194
-#: src/RestApi/Internal/Report/PaymentInfoReport.php:356
+#: src/RestApi/Internal/Report/PaymentInfoReport.php:384
 #: views/admin-page-transaction-detail.php:74
 msgid "Succeeded"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:279
-#: src/Admin/ListTable/TransactionsListTable.php:923
+#: src/Admin/ListTable/TransactionsListTable.php:281
+#: src/Admin/ListTable/TransactionsListTable.php:925
 #: views/admin-page-transaction-detail.php:82
 msgid "Processing"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:280
-#: src/Admin/ListTable/TransactionsListTable.php:920
-#: src/Admin/ListTable/TransactionsListTable.php:921
+#: src/Admin/ListTable/TransactionsListTable.php:282
 #: src/Admin/ListTable/TransactionsListTable.php:922
+#: src/Admin/ListTable/TransactionsListTable.php:923
+#: src/Admin/ListTable/TransactionsListTable.php:924
 #: src/RestApi/Internal/Report/LatestPaymentsReport.php:202
-#: src/RestApi/Internal/Report/PaymentInfoReport.php:358
+#: src/RestApi/Internal/Report/PaymentInfoReport.php:386
 #: src/Subscription/SubscriptionStatus.php:107
 #: views/admin-page-transaction-detail.php:79
 #: views/admin-page-transaction-detail.php:80
@@ -13668,52 +13668,52 @@ msgstr ""
 msgid "Incomplete"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:281
-#: src/Admin/ListTable/TransactionsListTable.php:915
+#: src/Admin/ListTable/TransactionsListTable.php:283
+#: src/Admin/ListTable/TransactionsListTable.php:917
 #: src/RestApi/Internal/Report/LatestPaymentsReport.php:196
-#: src/RestApi/Internal/Report/PaymentInfoReport.php:354
+#: src/RestApi/Internal/Report/PaymentInfoReport.php:382
 #: views/admin-page-transaction-detail.php:75
 msgid "Failed"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:282
-#: src/Admin/ListTable/TransactionsListTable.php:916
+#: src/Admin/ListTable/TransactionsListTable.php:284
+#: src/Admin/ListTable/TransactionsListTable.php:918
 #: src/RestApi/Internal/Report/LatestPaymentsReport.php:198
 #: views/admin-page-transaction-detail.php:76
 #: views/admin-page-transaction-detail.php:200
 msgid "Refunded"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:283
-#: src/Admin/ListTable/TransactionsListTable.php:917
+#: src/Admin/ListTable/TransactionsListTable.php:285
+#: src/Admin/ListTable/TransactionsListTable.php:919
 #: src/RestApi/Internal/Report/LatestPaymentsReport.php:200
 #: views/admin-page-transaction-detail.php:77
 msgid "Partially Refunded"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:284
-#: src/Admin/ListTable/TransactionsListTable.php:918
+#: src/Admin/ListTable/TransactionsListTable.php:286
+#: src/Admin/ListTable/TransactionsListTable.php:920
 msgid "Disputed"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:285
-#: src/Admin/ListTable/TransactionsListTable.php:919
+#: src/Admin/ListTable/TransactionsListTable.php:287
+#: src/Admin/ListTable/TransactionsListTable.php:921
 #: src/Subscription/SubscriptionStatus.php:106
 #: views/admin-page-subscription-detail.php:188
 #: views/admin-page-transaction-detail.php:78
 msgid "Canceled"
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:937
+#: src/Admin/ListTable/TransactionsListTable.php:939
 msgid "No transactions found."
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:991
+#: src/Admin/ListTable/TransactionsListTable.php:993
 #, php-format
 msgid "%1$s runs in Live Mode. %2$sView its live transactions%3$s."
 msgstr ""
 
-#: src/Admin/ListTable/TransactionsListTable.php:993
+#: src/Admin/ListTable/TransactionsListTable.php:995
 #, php-format
 msgid "%1$s runs in Test Mode. %2$sView its test transactions%3$s."
 msgstr ""
@@ -14374,7 +14374,7 @@ msgid "Request failed."
 msgstr ""
 
 #: src/Block/ManageSubscriptionsBlock.php:61
-#: src/RestApi/Internal/Payment/LitePaymentCreateRoute.php:83
+#: src/RestApi/Internal/Payment/LitePaymentCreateRoute.php:91
 #: src/RestApi/Internal/SubscriptionsManagement/SendSubscriptions.php:168
 msgid "Invalid CAPTCHA. Please try again."
 msgstr ""
@@ -14858,6 +14858,163 @@ msgstr ""
 msgid "The Payment Method is invalid."
 msgstr ""
 
+#: src/PaymentMethods/PendingPaymentInstructions.php:562
+msgid "Boleto number"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:567
+msgid "Reference number"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:572
+msgid "Entity"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:573
+#: src/PaymentMethods/PendingPaymentInstructions.php:578
+msgid "Reference"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:600
+msgid "Account holder"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:601
+msgid "Bank name"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:602
+msgid "Branch name"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:603
+msgid "Account type"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:604
+msgid "Account number"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:605
+msgid "Routing number"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:606
+msgid "Sort code"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:607
+msgid "IBAN"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:608
+msgid "BIC"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:609
+msgid "CLABE"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:610
+msgid "SWIFT code"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:650
+msgid "FamilyMart"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:651
+msgid "Lawson"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:652
+msgid "Ministop"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:653
+msgid "Seicomart"
+msgstr ""
+
+#. translators: %s Konbini store chain name.
+#: src/PaymentMethods/PendingPaymentInstructions.php:668
+#, php-format
+msgid "%s confirmation number"
+msgstr ""
+
+#. translators: %s Konbini store chain name.
+#: src/PaymentMethods/PendingPaymentInstructions.php:673
+#, php-format
+msgid "%s payment code"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:743
+msgid "Thank you. Your order has been received, but your payment is not complete yet."
+msgstr ""
+
+#. translators: %s Amount remaining to be paid.
+#: src/PaymentMethods/PendingPaymentInstructions.php:752
+#, php-format
+msgid "We have received part of your payment. To complete it, transfer the remaining %s to the bank account below."
+msgstr ""
+
+#. translators: %s Amount to be paid.
+#: src/PaymentMethods/PendingPaymentInstructions.php:758
+#, php-format
+msgid "To complete your payment, transfer %s to the bank account below. Include the reference so your payment can be matched to your order."
+msgstr ""
+
+#. translators: %1$s Amount to be paid. %2$s Payment method name. %3$s Expiration date.
+#: src/PaymentMethods/PendingPaymentInstructions.php:765
+#, php-format
+msgid "To complete your payment of %1$s, pay your %2$s voucher before %3$s."
+msgstr ""
+
+#. translators: %1$s Amount to be paid. %2$s Payment method name.
+#: src/PaymentMethods/PendingPaymentInstructions.php:776
+#, php-format
+msgid "To complete your payment of %1$s, pay your %2$s voucher."
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:804
+msgid "View payment instructions"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:812
+msgid "Download voucher (PDF)"
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:820
+msgid "Your payment will be confirmed once it has been received, which can take a few days."
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:854
+msgid "Your payment was not completed."
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:857
+msgid "Your bank transfer was not received in full before the payment expired or was canceled. Please try again, or contact us if you already sent the transfer."
+msgstr ""
+
+#. translators: %s Payment method name.
+#: src/PaymentMethods/PendingPaymentInstructions.php:861
+#, php-format
+msgid "Your %s voucher expired or was canceled before it was paid. Please try again."
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:896
+msgid "Thank you. Your order has been received, but your payment is not confirmed yet."
+msgstr ""
+
+#. translators: %s Payment method name.
+#: src/PaymentMethods/PendingPaymentInstructions.php:901
+#, php-format
+msgid "Your %s voucher can no longer be paid, and we are waiting to hear whether it was paid before it expired. This can take a few days."
+msgstr ""
+
+#: src/PaymentMethods/PendingPaymentInstructions.php:906
+msgid "If it was paid, your payment will be confirmed. If it was not, the payment will not be completed."
+msgstr ""
+
 #: src/Report/ActivityOverviewReport.php:111
 #: views/email-internal-summary-report.php:111
 #: includes/core/assets/js/dist/simpay-admin-dashboard-widget-report.js:1
@@ -14882,51 +15039,51 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:415
+#: src/Report/ActivityOverviewReport.php:436
 msgid "Set up automatic tax collection"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:420
+#: src/Report/ActivityOverviewReport.php:441
 msgid "Charge a fixed tax rate to everyone or collect different taxes dynamically based on customer location"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:426
+#: src/Report/ActivityOverviewReport.php:447
 msgid "Dynamically customize payment receipts"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:431
+#: src/Report/ActivityOverviewReport.php:452
 msgid "Customize every single detail based on the data collected from users."
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:437
+#: src/Report/ActivityOverviewReport.php:458
 msgid "We support 10+ payment methods"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:442
+#: src/Report/ActivityOverviewReport.php:463
 msgid "Offer multiple payment methods and allow users to pay with their favorite."
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:448
+#: src/Report/ActivityOverviewReport.php:469
 msgid "Smart inventory management"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:453
+#: src/Report/ActivityOverviewReport.php:474
 msgid "Automatically hide your payment form after a set number of payments."
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:459
+#: src/Report/ActivityOverviewReport.php:480
 msgid "Encourage payments with discount codes"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:464
+#: src/Report/ActivityOverviewReport.php:485
 msgid "Offer a fixed amount or a percentage discount for a specified duration or forever."
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:470
+#: src/Report/ActivityOverviewReport.php:491
 msgid "Remove Stripe processing fees"
 msgstr ""
 
-#: src/Report/ActivityOverviewReport.php:475
+#: src/Report/ActivityOverviewReport.php:496
 msgid "Charge an additional fee to ensure you receive the full payment amount."
 msgstr ""
 
@@ -14942,7 +15099,7 @@ msgstr ""
 msgid "Payment form not found."
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Traits/CustomerTrait.php:222
+#: src/RestApi/Internal/Payment/Traits/CustomerTrait.php:269
 msgid "Please select a valid Tax ID type."
 msgstr ""
 
@@ -14951,11 +15108,11 @@ msgstr ""
 msgid "Processing fee"
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Traits/SubscriptionTrait.php:545
+#: src/RestApi/Internal/Payment/Traits/SubscriptionTrait.php:603
 msgid "Plan Setup Fee"
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Traits/SubscriptionTrait.php:546
+#: src/RestApi/Internal/Payment/Traits/SubscriptionTrait.php:604
 msgid "Initial Setup Fee"
 msgstr ""
 
@@ -14986,11 +15143,11 @@ msgstr ""
 msgid "Unable to resolve coupon code \"%1$s\" to a Stripe Coupon ID, so it was used as entered: %2$s"
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Utils/PaymentRequestUtils.php:984
+#: src/RestApi/Internal/Payment/Utils/PaymentRequestUtils.php:1000
 msgid "This payment amount is outside the range accepted by the available payment methods. Please change the amount and try again."
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Utils/PaymentRequestUtils.php:1014
+#: src/RestApi/Internal/Payment/Utils/PaymentRequestUtils.php:1030
 msgid "This payment amount is outside the range accepted by the selected payment method. Please choose a different payment method or change the amount and try again."
 msgstr ""
 
@@ -15114,56 +15271,56 @@ msgstr ""
 msgid "Country/Region code in ISO 3166-1 alpha-2 format."
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:393
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:394
 msgid "The provided form ID is invalid."
 msgstr ""
 
 #. translators: %s is replaced with the required field.
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:427
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:443
 #, php-format
 msgid "The required field \"%s\" is missing."
 msgstr ""
 
 #. translators: %s is replaced with the required field.
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:433
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:449
 #, php-format
 msgid "The required field \"%s\" cannot be empty."
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:441
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:457
 msgid "Tax ID and Tax ID Type are required fields."
 msgstr ""
 
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:452
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:468
 msgid "Tax ID and Tax ID Type cannot be empty."
 msgstr ""
 
 #. translators: %s is replaced with the address type (billing or shipping).
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:463
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:479
 #, php-format
 msgid "The %s address name is required."
 msgstr ""
 
 #. translators: %s is replaced with the address type (billing or shipping).
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:468
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:484
 #, php-format
 msgid "The %s address country is required."
 msgstr ""
 
 #. translators: %s is replaced with the address type (billing or shipping).
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:473
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:489
 #, php-format
 msgid "The %s address postal code is required."
 msgstr ""
 
 #. translators: %s is replaced with the field type (email, customer_name, or telephone).
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:483
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:499
 #, php-format
 msgid "The %s field is required."
 msgstr ""
 
 #. translators: %s is replaced with the field type (email, customer_name, or telephone).
-#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:492
+#: src/RestApi/Internal/Payment/Utils/SchemaValidationUtils.php:508
 #, php-format
 msgid "The %s field can not be empty."
 msgstr ""

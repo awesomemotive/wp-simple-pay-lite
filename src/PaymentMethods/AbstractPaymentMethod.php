@@ -43,6 +43,8 @@ abstract class AbstractPaymentMethod {
 	 * redirect to the form's failure page.
 	 *
 	 * @since 4.2.0
+	 * @since 4.17.9 An unknown Customer, or a Stripe API error, no longer causes
+	 *               a fatal error.
 	 */
 	public function redirect_failed_payment(): void {
 		// Ensure we can retrieve a PaymentIntent.
@@ -60,7 +62,8 @@ abstract class AbstractPaymentMethod {
 			return;
 		}
 
-		$payment_confirmation_data = Payment_Confirmation\get_confirmation_data();
+		// An unknown Customer, or a Stripe API error, returns no data.
+		$payment_confirmation_data = Payment_Confirmation\get_current_confirmation_data();
 
 		// Ensure we have a Payment Form to reference.
 		if ( ! isset( $payment_confirmation_data['form'] ) ) {

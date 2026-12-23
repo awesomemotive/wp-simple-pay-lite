@@ -72,7 +72,7 @@
 	 * Falls back to opening the upgrade page when the admin bundle (which
 	 * provides the modal) is not loaded.
 	 *
-	 * @since {next}
+	 * @since 4.17.9
 	 *
 	 * @param {HTMLButtonElement} button Pause or Resume button.
 	 */

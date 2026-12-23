@@ -33,6 +33,14 @@ class LitePaymentCreateRoute extends AbstractPaymentCreateRoute {
 	use Traits\SubscriptionTrait;
 
 	/**
+	 * Most custom fields a Checkout Session accepts.
+	 *
+	 * @since 4.17.9
+	 * @var int
+	 */
+	const MAX_CHECKOUT_CUSTOM_FIELDS = 3;
+
+	/**
 	 * {@inheritdoc}
 	 */
 	public function register_route() {
@@ -263,33 +271,46 @@ class LitePaymentCreateRoute extends AbstractPaymentCreateRoute {
 	/**
 	 * Returns a list of custom fields to be added to the Checkout Session.
 	 *
+	 * Only the field types Stripe Checkout can show are sent: `text`,
+	 * `number` (as `numeric`) and `dropdown`, the types the Lite form
+	 * builder offers. A form saved in Pro can also hold other fields (for
+	 * example "Price Options"), and sending one makes Stripe reject the
+	 * whole Session, so those are skipped.
+	 *
 	 * @since 4.7.7
+	 * @since 4.17.9 Skips field types Checkout does not support, dropdowns
+	 *               without options, and fields past Checkout's limit,
+	 *               counting fields in the order the form shows them.
 	 *
 	 * @param \WP_REST_Request $request The payment request.
 	 * @return array<array<string, mixed>>
 	 */
 	private function get_custom_fields( $request ) {
 		$form   = PaymentRequestUtils::get_form( $request );
-		$fields = $form->custom_fields;
+		$fields = is_array( $form->custom_fields ) ? $form->custom_fields : array();
 
-		$fields = array_filter(
-			$fields,
-			function ( $field ) {
-				return 'payment_button' !== $field['type'];
-			}
+		// Form field type => Checkout custom field type.
+		$supported = array(
+			'text'     => 'text',
+			'number'   => 'numeric',
+			'dropdown' => 'dropdown',
 		);
-
-		if ( empty( $fields ) ) {
-			return array();
-		}
 
 		$custom_fields = array();
 
-		foreach ( $fields as $k => $field ) {
+		foreach ( $this->sort_fields_by_display_order( $fields ) as $k => $field ) {
+			if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
+				continue;
+			}
+
 			$type = $field['type'];
 
+			if ( ! is_string( $type ) || ! isset( $supported[ $type ] ) ) {
+				continue;
+			}
+
 			// Use the label as the key, if it exists, or create one from the type.
-			$label = ! empty( $field['label'] )
+			$label = ! empty( $field['label'] ) && is_string( $field['label'] )
 				? $field['label']
 				: sprintf( '%s-%d', $type, $k );
 
@@ -302,31 +323,91 @@ class LitePaymentCreateRoute extends AbstractPaymentCreateRoute {
 					'type'   => 'custom',
 					'custom' => $label,
 				),
-				'type'     => 'number' === $type ? 'numeric' : $type,
+				'type'     => $supported[ $type ],
 				'optional' => ! isset( $field['required'] ),
 			);
 
 			// Add dropdown options, if needed.
 			if ( 'dropdown' === $type ) {
-				$options = $field['options'];
+				$options = isset( $field['options'] ) && is_string( $field['options'] )
+					? $field['options']
+					: '';
 				$options = explode( simpay_list_separator(), $options );
 				$options = array_map( 'trim', $options );
 				$options = array_filter( $options );
 
-				$args['dropdown']['options'] = array_map(
-					function ( $option ) {
-						return array(
-							'label' => $option,
-							'value' => preg_replace( '/[^a-zA-Z0-9]/', '', $option ),
-						);
-					},
-					$options
+				// Stripe rejects a dropdown with no options.
+				if ( empty( $options ) ) {
+					continue;
+				}
+
+				$args['dropdown']['options'] = array_values(
+					array_map(
+						function ( $option ) {
+							return array(
+								'label' => $option,
+								'value' => preg_replace( '/[^a-zA-Z0-9]/', '', $option ),
+							);
+						},
+						$options
+					)
 				);
 			}
 
 			$custom_fields[] = $args;
+
+			if ( count( $custom_fields ) >= self::MAX_CHECKOUT_CUSTOM_FIELDS ) {
+				break;
+			}
 		}
 
 		return $custom_fields;
+	}
+
+	/**
+	 * Sorts custom fields into the order the form builder shows them.
+	 *
+	 * The form's custom fields are stored grouped by type, so without this
+	 * Checkout's field limit would keep the first fields of each type rather
+	 * than the first fields on the form. Fields without a numeric `order`
+	 * go last, and fields with the same order keep their stored order.
+	 * Keys are preserved.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param array<int|string, mixed> $fields Custom fields, in stored order.
+	 * @return array<int|string, mixed> Custom fields, in display order.
+	 */
+	private function sort_fields_by_display_order( $fields ) {
+		$refs = array();
+
+		foreach ( $fields as $key => $field ) {
+			$refs[] = array(
+				'key'   => $key,
+				'order' => is_array( $field ) && isset( $field['order'] ) && is_numeric( $field['order'] )
+					? (float) $field['order']
+					: PHP_INT_MAX,
+				'index' => count( $refs ),
+			);
+		}
+
+		usort(
+			$refs,
+			function ( $a, $b ) {
+				if ( $a['order'] === $b['order'] ) {
+					return $a['index'] - $b['index'];
+				}
+
+				return $a['order'] < $b['order'] ? -1 : 1;
+			}
+		);
+
+		$sorted = array();
+
+		foreach ( $refs as $ref ) {
+			$sorted[ $ref['key'] ] = $fields[ $ref['key'] ];
+		}
+
+		return $sorted;
 	}
 }

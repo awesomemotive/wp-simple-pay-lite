@@ -52,6 +52,29 @@ function retrieve( $session, $api_request_args = array() ) {
 }
 
 /**
+ * Retrieves Checkout Sessions.
+ *
+ * @since 4.17.9
+ *
+ * @param array $sessions Optional arguments used when listing Checkout Sessions,
+ *                        e.g. `payment_intent`.
+ * @param array $api_request_args {
+ *   Additional request arguments to send to the Stripe API when making a request.
+ *
+ *   @type string $api_key API Secret Key to use.
+ * }
+ * @return \SimplePay\Vendor\Stripe\Collection<\SimplePay\Vendor\Stripe\Checkout\Session>
+ */
+function all( $sessions = array(), $api_request_args = array() ) {
+	return Stripe_API::request(
+		'Checkout\Session',
+		'all',
+		$sessions,
+		$api_request_args
+	);
+}
+
+/**
  * Create a Checkout Session.
  *
  * @since 4.7.0

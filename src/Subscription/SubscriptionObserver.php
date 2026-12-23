@@ -70,21 +70,29 @@ class SubscriptionObserver implements SubscriberInterface {
 				10,
 				2,
 			),
+			// Created through Stripe Checkout and recorded with its
+			// transaction: on the payment confirmation page, by the
+			// reconciler, or by the `checkout.session.completed` webhook.
+			'_simpay_after_checkout_session_subscription' => array(
+				'add_on_checkout_session',
+				10,
+				2,
+			),
 			// First invoice paid -- confirms/activates the subscription.
-			'simpay_webhook_subscription_created' => array(
+			'simpay_webhook_subscription_created'         => array(
 				'sync_on_webhook',
 				10,
 				2,
 			),
 			// customer.subscription.updated -- renewals, plan changes, and
 			// scheduled (period-end) cancellations.
-			'simpay_webhook_subscription_updated' => array(
+			'simpay_webhook_subscription_updated'         => array(
 				'sync_on_webhook',
 				10,
 				2,
 			),
 			// customer.subscription.deleted -- the subscription has ended.
-			'simpay_webhook_subscription_cancel'  => array(
+			'simpay_webhook_subscription_cancel'          => array(
 				'sync_on_webhook',
 				10,
 				2,
@@ -92,10 +100,10 @@ class SubscriptionObserver implements SubscriberInterface {
 			// Payment collection paused or resumed through WP Simple Pay. Keeps
 			// the record current on sites where webhooks arrive late or not
 			// at all.
-			'simpay_subscription_paused'          => 'sync_pause_state',
-			'simpay_subscription_resumed'         => 'sync_pause_state',
+			'simpay_subscription_paused'                  => 'sync_pause_state',
+			'simpay_subscription_resumed'                 => 'sync_pause_state',
 			// Canceled, or set to cancel at period end, through WP Simple Pay.
-			'simpay_subscription_canceled'        => 'sync_cancel_state',
+			'simpay_subscription_canceled'                => 'sync_cancel_state',
 		);
 	}
 
@@ -110,6 +118,28 @@ class SubscriptionObserver implements SubscriberInterface {
 	 */
 	public function add_on_subscription( $subscription, $form ) {
 		$this->upsert( $subscription, (int) $form->id );
+	}
+
+	/**
+	 * Adds or updates a subscription record when a Stripe Checkout Session
+	 * that created it is recorded, in Lite or Pro.
+	 *
+	 * Upserts, so a record that already exists (for example, one a webhook
+	 * or the backfill added first) is updated instead of added again.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 * @param int                                   $form_id Payment form ID, or 0 if unknown.
+	 * @return void
+	 */
+	public function add_on_checkout_session( $subscription, $form_id ) {
+		if ( ! is_object( $subscription ) ) {
+			return;
+		}
+
+		// Without a form ID, fall back to the Subscription's metadata.
+		$this->upsert( $subscription, (int) $form_id > 0 ? (int) $form_id : null );
 	}
 
 	/**
@@ -224,10 +254,79 @@ class SubscriptionObserver implements SubscriberInterface {
 	 * @return void
 	 */
 	private function upsert( $subscription, $form_id = null, $event = null ) {
-		if ( ! isset( $subscription->id ) ) {
+		if ( ! isset( $subscription->id ) || ! is_string( $subscription->id ) ) {
 			return;
 		}
 
+		// The confirmation page and the webhooks can save the same
+		// Subscription at the same time, and the table has no unique key on
+		// its ID: without the lock both could find no row and add one each.
+		$lock = $this->lock( $subscription->id );
+
+		try {
+			$this->save( $subscription, $form_id, $event );
+		} finally {
+			$this->unlock( $lock );
+		}
+	}
+
+	/**
+	 * Takes a database lock for one Subscription, waiting up to a few seconds
+	 * for another request that holds it.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param string $subscription_id Stripe Subscription ID.
+	 * @return string|null Lock name, or null when the lock was not taken.
+	 */
+	private function lock( $subscription_id ) {
+		global $wpdb;
+
+		// Lock names are shared by every database on the server, and are at
+		// most 64 characters.
+		$name = 'wpsp_sub_' . md5( $wpdb->prefix . $subscription_id );
+
+		$locked = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $name, 5 )
+		);
+
+		// Not taken (timed out, or locks are unavailable): save anyway rather
+		// than lose the Subscription.
+		return '1' === (string) $locked ? $name : null;
+	}
+
+	/**
+	 * Releases a lock taken by `lock()`.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param string|null $name Lock name, or null when no lock was taken.
+	 * @return void
+	 */
+	private function unlock( $name ) {
+		global $wpdb;
+
+		if ( null === $name ) {
+			return;
+		}
+
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $name )
+		);
+	}
+
+	/**
+	 * Creates or updates the local record for a Stripe Subscription. Called
+	 * by `upsert()` while it holds the Subscription's lock.
+	 *
+	 * @since 4.17.9
+	 *
+	 * @param \SimplePay\Vendor\Stripe\Subscription $subscription Stripe Subscription.
+	 * @param int|null                              $form_id Payment form ID, when known from the request.
+	 * @param \SimplePay\Vendor\Stripe\Event|null   $event Webhook event the Subscription came from, if any.
+	 * @return void
+	 */
+	private function save( $subscription, $form_id, $event ) {
 		$data     = $this->map_subscription( $subscription, $form_id );
 		$existing = $this->subscriptions->get_by_object_id( $subscription->id );
 

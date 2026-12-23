@@ -288,7 +288,7 @@ class SubscriptionStatus {
 	 * Plus plan or higher. This covers the admin Pause and Resume actions, the
 	 * REST routes behind them, and the customer's own Pause button.
 	 *
-	 * @since {next}
+	 * @since 4.17.9
 	 *
 	 * @return bool
 	 */

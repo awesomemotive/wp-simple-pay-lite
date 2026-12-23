@@ -14,6 +14,7 @@ namespace SimplePay\Core\Emails;
 use SimplePay\Core\EventManagement\SubscriberInterface;
 use SimplePay\Core\License\LicenseAwareInterface;
 use SimplePay\Core\License\LicenseAwareTrait;
+use SimplePay\Core\PaymentMethods\AsyncPaymentMethods;
 use SimplePay\Core\Payments\Payment_Confirmation;
 use SimplePay\Core\API;
 
@@ -678,6 +679,7 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 	 * Mails the "Payment Refunded Confirmation" email.
 	 *
 	 * @since 4.10.0
+	 * @since 4.17.9 Sends nothing without payment confirmation data.
 	 * @param \SimplePay\Vendor\Stripe\Event  $event Stripe Event object.
 	 * @param \SimplePay\Vendor\Stripe\Charge $charge Stripe Charge object.
 	 * @param \SimplePay\Core\Abstracts\Form  $form   Form object.
@@ -703,6 +705,11 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 			false,
 			$form->id
 		);
+
+		// The Customer could not be found, so there is no one to email.
+		if ( ! isset( $payment_refund_data['customer'] ) ) {
+			return;
+		}
 
 		$payment_refund_data['charge'] = $charge;
 
@@ -800,6 +807,20 @@ class EmailSubscriber implements SubscriberInterface, LicenseAwareInterface {
 	 */
 	public function payment_processing( $event, $payment_intent, $form ) {
 		if ( false === $form ) {
+			return;
+		}
+
+		// A voucher PaymentIntent only becomes `processing` once the voucher
+		// can no longer be paid (e.g. OXXO, Multibanco), whether or not the
+		// customer paid it, so "your payment is processing" may be wrong.
+		// The customer is emailed once `payment_intent.succeeded` arrives.
+		// See https://docs.stripe.com/payments/oxxo/accept-a-payment?payment-ui=direct-api#handle-events.
+		if (
+			isset( $payment_intent->payment_method->type ) &&
+			AsyncPaymentMethods::is_voucher_type(
+				$payment_intent->payment_method->type
+			)
+		) {
 			return;
 		}
 
